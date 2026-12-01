@@ -1,0 +1,65 @@
+// 1つの jar で Forge 1.20.1 と NeoForge 1.21.1 の両方に読み込ませるためのビルド。
+//
+// 仕組み:
+//   - Forge 1.20.1 は META-INF/mods.toml だけを読み、net.minecraftforge の @Mod を探す。
+//   - NeoForge 1.21.1 は META-INF/neoforge.mods.toml だけを読み、net.neoforged の @Mod を探す。
+//   → 2つの toml と、別パッケージに置いた2つの入口クラスを同じ jar に入れれば、
+//     それぞれのローダーは自分向けの側だけを読み込む。
+//   - Forge 側は本番で SRG 名なので reobfJar（再難読化）した jar を使い、NeoForge 側はそのまま使う。
+//   - クラス名が衝突するとどちらかが上書きされて壊れるので、結合時は重複を FAIL にする。
+//
+// 成果物: build/libs/arcanelegacy-<version>.jar
+plugins {
+    id 'base'
+    id 'net.neoforged.moddev' version '2.0.148' apply false
+    id 'net.neoforged.moddev.legacyforge' version '2.0.148' apply false
+}
+
+version = mod_version
+group = mod_group_id
+
+subprojects {
+    version = rootProject.version
+    group = rootProject.group
+    repositories {
+        mavenCentral()
+    }
+}
+
+// 下のタスク参照のため、先にサブプロジェクトを評価しておく
+evaluationDependsOnChildren()
+
+def commonJar = project(':common').tasks.named('jar', Jar)
+def forgeJar = project(':forge-1.20.1').tasks.named('reobfJar')
+def neoJar = project(':neoforge-1.21.1').tasks.named('jar', Jar)
+
+def mergedJar = tasks.register('mergedJar', Jar) {
+    group = 'build'
+    description = 'Forge 1.20.1 と NeoForge 1.21.1 の両方で動く1つの jar を作る'
+    archiveBaseName = mod_id
+    archiveVersion = mod_version
+    archiveClassifier = ''
+    destinationDirectory = layout.buildDirectory.dir('libs')
+    dependsOn commonJar, forgeJar, neoJar
+
+    // 同じパスのファイルが2つあったら止める（クラスの上書きを見逃さないため）
+    duplicatesStrategy = DuplicatesStrategy.FAIL
+
+    from({ zipTree(commonJar.get().archiveFile) }) { exclude 'META-INF/MANIFEST.MF' }
+    from({ zipTree(forgeJar.get().archiveFile) }) { exclude 'META-INF/MANIFEST.MF' }
+    from({ zipTree(neoJar.get().archiveFile) }) { exclude 'META-INF/MANIFEST.MF' }
+
+    manifest {
+        attributes(
+            'Specification-Title': mod_id,
+            'Specification-Vendor': mod_authors,
+            'Specification-Version': '1',
+            'Implementation-Title': mod_name,
+            'Implementation-Version': mod_version,
+            'Implementation-Vendor': mod_authors,
+            'Automatic-Module-Name': mod_id,
+        )
+    }
+}
+
+tasks.named('assemble') { dependsOn mergedJar }

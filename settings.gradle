@@ -1,0 +1,17 @@
+pluginManagement {
+    repositories {
+        gradlePluginPortal()
+        maven { url = 'https://maven.neoforged.net/releases' }
+    }
+}
+plugins {
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+}
+rootProject.name = 'arcanelegacy'
+
+// ローダーにも Minecraft にも依存しない共通ロジック（Java 17）
+include 'common'
+// Forge 1.20.1（Java 17 / 本番は SRG 名 → reobf が必要）
+include 'forge-1.20.1'
+// NeoForge 1.21.1（Java 21 / 本番も Mojang 名）
+include 'neoforge-1.21.1'

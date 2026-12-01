@@ -1,0 +1,20 @@
+// Minecraft にもローダーにも依存しないコード。
+// Forge 1.20.1 は Java 17 で動くので、ここは Java 17 のバイトコードで出す。
+// 1つの jar に1回だけ入り、両ローダーから同じクラスとして使われる。
+plugins {
+    id 'java-library'
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(17)
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 17
+}
+
+dependencies {
+    // 両ローダーとも実行時に slf4j を持っている
+    compileOnly 'org.slf4j:slf4j-api:2.0.7'
+}

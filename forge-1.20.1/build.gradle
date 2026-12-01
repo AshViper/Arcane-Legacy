@@ -1,0 +1,65 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev.legacyforge'
+}
+
+base.archivesName = "${mod_id}-forge-${forge_minecraft_version}"
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(17)
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 17
+}
+
+legacyForge {
+    version = forge_version
+    parchment {
+        minecraftVersion = forge_parchment_minecraft_version
+        mappingsVersion = forge_parchment_mappings_version
+    }
+    runs {
+        client {
+            client()
+        }
+        server {
+            server()
+            programArgument '--nogui'
+        }
+        configureEach {
+            systemProperty 'forge.logging.console.level', 'debug'
+        }
+    }
+    mods {
+        "${mod_id}" {
+            sourceSet sourceSets.main
+            sourceSet project(':common').sourceSets.main
+        }
+    }
+}
+
+dependencies {
+    compileOnly project(':common')
+    runtimeOnly project(':common')
+}
+
+def tomlProps = [
+    mod_id              : mod_id,
+    mod_name            : mod_name,
+    mod_version         : mod_version,
+    mod_license         : mod_license,
+    mod_authors         : mod_authors,
+    mod_description     : mod_description,
+    loader_version_range: forge_loader_version_range,
+    forge_version_range : forge_version_range,
+    minecraft_version_range: forge_minecraft_version_range,
+]
+
+tasks.named('processResources', ProcessResources) {
+    inputs.properties tomlProps
+    filesMatching('META-INF/mods.toml') {
+        expand tomlProps
+    }
+}
