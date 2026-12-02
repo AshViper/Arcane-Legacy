@@ -368,6 +368,71 @@ public final class SpellFx {
         }
     }
 
+    /** 光の槍: 始点から終点まで光の線、両端で閃光 */
+    public static void holyLance(FxOut out, double ax, double ay, double az, double bx, double by, double bz) {
+        Element e = Element.LIGHT;
+        line(out, e, CORE, ax, ay, az, bx, by, bz, 0.8);
+        line(out, e, SPARK, ax, ay, az, bx, by, bz, 0.3);
+        line(out, e, MOTE, ax, ay, az, bx, by, bz, 0.2);
+        placed(out, e, BURST, ax, ay, az, 1.1, 6);
+        placed(out, e, BURST, bx, by, bz, 1.8, 9);
+        spray(out, e, TWINKLE, bx, by, bz, 10, 0.3, 0.15, 0.02);
+    }
+
+    /** 裁きの光: 紋章の上へ太い光の柱が落ち、光の輪が広がる */
+    public static void judgment(FxOut out, double x, double y, double z, double r, double h) {
+        Element e = Element.LIGHT;
+        placed(out, e, SIGIL, x, y + 0.04, z, r * 0.9, 30);
+        column(out, e, x, y, z, h, 1.8, 16);
+        for (int k = 0; k < 6; k++) {
+            double a = Math.PI * 2 * k / 6;
+            column(out, e, x + Math.cos(a) * r * 0.7, y, z + Math.sin(a) * r * 0.7, h * 0.7, 0.5, 12);
+        }
+        placed(out, e, CORE, x, y + 1.0, z, r * 0.9, 8);
+        placed(out, e, BURST, x, y + 1.0, z, r * 1.6, 12);
+        placed(out, e, SHOCKWAVE, x, y + 0.06, z, r * 2.2, 16);
+        spray(out, e, SPARK, x, y + 1.0, z, 40, 0.5, 0.55, 0.1);
+        spray(out, e, MOTE, x, y + 1.0, z, 30, 1.0, 0.25, 0.12);
+        spray(out, e, TWINKLE, x, y + 2.0, z, 16, 1.5, 0.1, 0.05);
+    }
+
+    /** 聖域（持続中、毎 tick）: 縁を回る光と昇る粒。間隔ごとに輪が広がる */
+    public static void sanctuaryAura(FxOut out, long now, double x, double y, double z, double r) {
+        Element e = Element.LIGHT;
+        for (int k = 0; k < 4; k++) {
+            double a = now * 0.08 + Math.PI * k / 2;
+            out.emit(e, MOTE, x + Math.cos(a) * r, y + 0.1, z + Math.sin(a) * r, 0, 0.02, 0);
+        }
+        if (now % 3 == 0) {
+            double a = RND.nextDouble() * Math.PI * 2, d = Math.sqrt(RND.nextDouble()) * r;
+            out.emit(e, TWINKLE, x + Math.cos(a) * d, y + 0.1, z + Math.sin(a) * d, 0, 0.05, 0);
+        }
+        if (now % 20 == 0) {
+            placed(out, e, SIGIL, x, y + 0.04, z, r * 0.9, 22);
+            placed(out, e, SHOCKWAVE, x, y + 0.06, z, r * 2.0, 18);
+        }
+    }
+
+    /** 光の盾: 体を巻く光と輪 */
+    public static void lightShield(FxOut out, double x, double y, double z, double h) {
+        Element e = Element.LIGHT;
+        placed(out, e, SIGIL, x, y + 0.04, z, 1.4, 28);
+        placed(out, e, SHOCKWAVE, x, y + 0.05, z, 2.6, 16);
+        spiral(out, e, WISP, x, y, z, h * 1.2, 3, 12, 0.9, 0.7, 1.5, 0.02);
+        for (int j = 0; j < 3; j++) {
+            ring(out, e, SPARK, x, y + h * (0.2 + j * 0.35), z, 0.8, 12, 0.01, 0);
+        }
+    }
+
+    /** 光の盾の持続中: 体のまわりを回る2つの光 */
+    public static void lightShieldAura(FxOut out, long now, double x, double y, double z, double h, double r) {
+        Element e = Element.LIGHT;
+        for (int k = 0; k < 2; k++) {
+            double a = now * 0.2 + Math.PI * k;
+            out.emit(e, MOTE, x + Math.cos(a) * r, y + h * 0.55, z + Math.sin(a) * r, 0, 0, 0);
+        }
+    }
+
     /** シャドウバインド: 目の紋章から影の鎖が伸びて標的に絡み、影の輪が締め付ける */
     public static void shadowBind(FxOut out, double x, double y, double z, double h) {
         Element e = Element.DARK;
@@ -435,5 +500,48 @@ public final class SpellFx {
             out.emit(e, TWINKLE, x + rnd(0.7), y + RND.nextDouble() * h, z + rnd(0.7), 0, 0.03, 0);
         }
         spray(out, e, CLOUD, x, y + 0.3, z, 5, 0.6, 0.05, 0.02);
+    }
+
+    // ---------------------------------------------------------------- 汎用（属性の絵を使い回す）
+
+    /** 地点の一撃: 閃光・衝撃波・柱 */
+    public static void artStrike(FxOut out, Element e, double x, double y, double z, double r) {
+        placed(out, e, BURST, x, y + 0.8, z, r * 0.7, 9);
+        placed(out, e, SHOCKWAVE, x, y + 0.05, z, r, 12);
+        column(out, e, x, y, z, r, Math.min(1.2, r * 0.3), 10);
+        spray(out, e, SPARK, x, y + 0.5, z, (int) (r * 8), 0.3, 0.35, 0.1);
+        spray(out, e, FLAME, x, y + 0.4, z, (int) (r * 4), r * 0.3, 0.1, 0.05);
+    }
+
+    /** 残る陣（毎 tick） */
+    public static void artZone(FxOut out, Element e, long now, double x, double y, double z, double r) {
+        if (now % 10 == 0) placed(out, e, SHOCKWAVE, x, y + 0.04, z, r, 12);
+        if (now % 2 == 0) {
+            double a = RND.nextDouble() * Math.PI * 2, d = Math.sqrt(RND.nextDouble()) * r;
+            out.emit(e, MOTE, x + Math.cos(a) * d, y + 0.2, z + Math.sin(a) * d, 0, 0.06, 0);
+            out.emit(e, WISP, x + Math.cos(a) * r, y + 0.4, z + Math.sin(a) * r, -Math.sin(a) * 0.15, 0.02, Math.cos(a) * 0.15);
+        }
+    }
+
+    /** 直線（槍・連鎖・突進） */
+    public static void artBeam(FxOut out, Element e, double ax, double ay, double az, double bx, double by, double bz) {
+        line(out, e, SPARK, ax, ay, az, bx, by, bz, 0.4);
+        line(out, e, TWINKLE, ax, ay, az, bx, by, bz, 1.5);
+        placed(out, e, BURST, bx, by, bz, 0.9, 7);
+    }
+
+    /** 前方の扇形 */
+    public static void artCone(FxOut out, Element e, double x, double y, double z, double dx, double dy, double dz, double range) {
+        for (int i = 0; i < 70; i++) {
+            double s = range / 14.0 * (0.5 + RND.nextDouble() * 0.8);
+            out.emit(e, i % 2 == 0 ? FLAME : SPARK, x, y, z, (dx + rnd(0.45)) * s, (dy + rnd(0.2)) * s, (dz + rnd(0.45)) * s);
+        }
+    }
+
+    /** 自己強化・召喚: 体を巻く螺旋 */
+    public static void artAura(FxOut out, Element e, double x, double y, double z, double h) {
+        placed(out, e, SHOCKWAVE, x, y + 0.04, z, 1.6, 12);
+        spiral(out, e, MOTE, x, y, z, h, 3, 10, 0.9, 0.5, 1.2, 0.04);
+        spray(out, e, TWINKLE, x, y + h * 0.6, z, 8, 0.4, 0.08, 0.03);
     }
 }

@@ -37,6 +37,7 @@ public final class Reactions {
                 }
             }
             case FIRE -> {
+                if (target.isOnFire()) damage *= ReactionRules.BURNING_FIRE_MULTIPLIER;
                 if (consume(target, ReactionRules.WET_KEY)) {
                     notify(caster, "steam");
                     SpellFx.geyser(Fx.server(level), target.getX(), target.getY(), target.getZ(),

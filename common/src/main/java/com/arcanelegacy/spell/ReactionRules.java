@@ -36,5 +36,8 @@ public final class ReactionRules {
     public static final double PURIFY_RADIUS = 3.0;
     public static final float PURIFY_SPLASH_DAMAGE = 6.0F;
 
+    /** 燃えている相手への火属性ダメージの倍率 */
+    public static final float BURNING_FIRE_MULTIPLIER = 1.25F;
+
     private ReactionRules() {}
 }

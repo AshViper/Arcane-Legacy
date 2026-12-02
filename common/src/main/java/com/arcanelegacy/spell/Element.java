@@ -17,6 +17,11 @@ public enum Element {
         this.name = name;
     }
 
+    /** 専用タブの見出しアイテムの ID。 */
+    public String headerId() {
+        return name + "_header";
+    }
+
     public String translationKey() {
         return "element.arcanelegacy." + name;
     }

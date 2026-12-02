@@ -30,6 +30,7 @@ public final class ArcaneLegacyNeoForge {
         if (FMLEnvironment.dist.isClient()) ArcaneLegacyNeoForgeClient.init(modBus);
         NeoForge.EVENT_BUS.register(ManaHandler.class);
         NeoForge.EVENT_BUS.register(AuraHandler.class);
+        NeoForge.EVENT_BUS.register(com.arcanelegacy.neoforge.magic.Summons.class);
         NeoForge.EVENT_BUS.register(CooldownHandler.class);
         NeoForge.EVENT_BUS.register(com.arcanelegacy.neoforge.magic.ExplosionSequence.class);
         modBus.addListener(ModNetwork::register);

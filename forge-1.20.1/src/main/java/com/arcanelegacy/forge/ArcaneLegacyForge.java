@@ -32,6 +32,7 @@ public final class ArcaneLegacyForge {
         if (FMLEnvironment.dist.isClient()) ArcaneLegacyForgeClient.init(modBus);
         MinecraftForge.EVENT_BUS.register(ManaHandler.class);
         MinecraftForge.EVENT_BUS.register(AuraHandler.class);
+        MinecraftForge.EVENT_BUS.register(com.arcanelegacy.forge.magic.Summons.class);
         MinecraftForge.EVENT_BUS.register(CooldownHandler.class);
         MinecraftForge.EVENT_BUS.register(com.arcanelegacy.forge.magic.ExplosionSequence.class);
         ModNetwork.register();

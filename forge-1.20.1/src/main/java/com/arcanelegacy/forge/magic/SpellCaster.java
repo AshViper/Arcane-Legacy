@@ -6,12 +6,14 @@ import com.arcanelegacy.forge.entity.AquaBoltEntity;
 import com.arcanelegacy.forge.entity.ArcaneFireballEntity;
 import com.arcanelegacy.forge.entity.MagicCircleEntity;
 import com.arcanelegacy.forge.registry.ModEffects;
+import com.arcanelegacy.spell.ArtSpell;
 import com.arcanelegacy.spell.AquaVeilRules;
 import com.arcanelegacy.spell.BlastRules;
 import com.arcanelegacy.spell.ExplosionRules;
 import com.arcanelegacy.spell.BurningRules;
 import com.arcanelegacy.spell.WindRules;
 import com.arcanelegacy.spell.GeyserRules;
+import com.arcanelegacy.spell.LightRules;
 import com.arcanelegacy.spell.Element;
 import com.arcanelegacy.spell.ElementSpellRules;
 import com.arcanelegacy.spell.ProminenceRules;
@@ -90,6 +92,30 @@ public final class SpellCaster {
                     ? circle -> releaseRegrowth(level, player)
                     : circle -> releaseRadiance(level, player);
             openCircle(level, spell, player, followEntity(player), pos, player.getYRot(), 90F, withCooldown(player, spell, release));
+        } else if (spell == Spells.HOLY_LANCE) {
+            Vec3 pos = player.getEyePosition().add(player.getLookAngle().scale(MagicCircleRules.DISTANCE));
+            release = circle -> releaseHolyLance(level, player, circle);
+            openCircle(level, spell, player, followAim(player), pos, player.getYRot(), player.getXRot(), withCooldown(player, spell, release));
+        } else if (spell == Spells.JUDGMENT) {
+            // 視線の先の相手か、ブロックの位置が着弾点。空を向いていて狙えなければ発動しない
+            LivingEntity target = findTarget(level, player, LightRules.JUDGMENT_RANGE);
+            Vec3 pos;
+            if (target != null) {
+                pos = target.position();
+            } else {
+                HitResult hit = player.pick(LightRules.JUDGMENT_RANGE, 1.0F, false);
+                if (hit.getType() == HitResult.Type.MISS) return false;
+                pos = hit.getLocation();
+            }
+            pos = pos.add(0, 0.05, 0);
+            release = circle -> releaseJudgment(level, player, circle.position());
+            openCircle(level, spell, player, null, pos, player.getYRot(), 90F, withCooldown(player, spell, release));
+        } else if (spell == Spells.SANCTUARY || spell == Spells.LIGHT_SHIELD) {
+            Vec3 pos = player.position().add(0, 0.05, 0);
+            release = spell == Spells.SANCTUARY
+                    ? circle -> releaseSanctuary(level, player)
+                    : circle -> releaseLightShield(level, player);
+            openCircle(level, spell, player, followEntity(player), pos, player.getYRot(), 90F, withCooldown(player, spell, release));
         } else if (spell == Spells.AQUA_BOLT) {
             Vec3 pos = player.getEyePosition().add(player.getLookAngle().scale(MagicCircleRules.DISTANCE));
             release = circle -> releaseAquaBolt(level, player, circle);
@@ -134,6 +160,31 @@ public final class SpellCaster {
             Vec3 pos = player.position().add(0, 0.05, 0);
             release = circle -> releaseTailwind(level, player);
             openCircle(level, spell, player, followEntity(player), pos, player.getYRot(), 90F, withCooldown(player, spell, release));
+        } else if (Spells.art(spell) != null) {
+            ArtSpell art = Spells.art(spell);
+            ArtSpell.Shape shape = art.shape();
+            boolean aimed = shape == ArtSpell.Shape.STRIKE || shape == ArtSpell.Shape.CHAIN || shape == ArtSpell.Shape.ZONE_AIM
+                    || shape == ArtSpell.Shape.MINE || shape == ArtSpell.Shape.CLUSTER;
+            if (aimed) {
+                // 視線の先の相手か、ブロックの位置を狙う（連鎖は相手が必要）。狙えなければ発動しない
+                LivingEntity target = findTarget(level, player, art.range());
+                Vec3 at;
+                if (target != null) {
+                    at = target.position();
+                } else {
+                    HitResult hit = player.pick(art.range(), 1.0F, false);
+                    if (shape == ArtSpell.Shape.CHAIN || hit.getType() == HitResult.Type.MISS) return false;
+                    at = hit.getLocation();
+                }
+                Vec3 pos = at.add(0, 0.05, 0);
+                Vec3 aim = shape == ArtSpell.Shape.CHAIN ? target.getBoundingBox().getCenter() : at;
+                release = circle -> ArtCaster.release(level, player, spell, art, aim);
+                openCircle(level, spell, player, null, pos, player.getYRot(), 90F, withCooldown(player, spell, release));
+            } else {
+                Vec3 pos = player.position().add(0, 0.05, 0);
+                release = circle -> ArtCaster.release(level, player, spell, art, player.position());
+                openCircle(level, spell, player, followEntity(player), pos, player.getYRot(), 90F, withCooldown(player, spell, release));
+            }
         } else {
             return false;
         }
@@ -303,6 +354,71 @@ public final class SpellCaster {
         double x = player.getX(), y = player.getY(), z = player.getZ();
         SpellFx.radiance(Fx.server(level), x, y, z, player.getBbHeight(), r, lit);
         level.playSound(null, x, y, z, SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 1.0F, 1.6F);
+    }
+
+    /** 光の槍：ブロックに当たるまでの直線上にいる相手をすべて貫く */
+    private static void releaseHolyLance(ServerLevel level, Player player, MagicCircleEntity circle) {
+        if (!player.isAlive()) return;
+        Vec3 dir = circle.getLookAngle();
+        // 目の位置から調べる（魔法陣が壁にめり込んでいても壁の向こうに届かないように）
+        Vec3 eye = player.getEyePosition();
+        Vec3 end = eye.add(dir.scale(LightRules.LANCE_RANGE));
+        HitResult block = level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+        if (block.getType() != HitResult.Type.MISS) end = block.getLocation();
+        AABB area = new AABB(eye, end).inflate(LightRules.LANCE_WIDTH + 1.0);
+        for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, area,
+                e -> e != player && e.isAlive() && !e.isSpectator())) {
+            AABB box = target.getBoundingBox().inflate(LightRules.LANCE_WIDTH);
+            if (!box.contains(eye) && box.clip(eye, end).isEmpty()) continue;
+            float damage = target.isInvertedHealAndHarm() ? LightRules.LANCE_UNDEAD_DAMAGE : LightRules.LANCE_DAMAGE;
+            target.hurt(level.damageSources().indirectMagic(player, player),
+                    Reactions.hit(level, player, target, Element.LIGHT, damage));
+        }
+        Vec3 from = circle.position();
+        SpellFx.holyLance(Fx.server(level), from.x, from.y, from.z, end.x, end.y, end.z);
+        level.playSound(null, from.x, from.y, from.z, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.2F, 1.8F);
+        level.playSound(null, from.x, from.y, from.z, SoundEvents.FIREWORK_ROCKET_BLAST, SoundSource.PLAYERS, 0.8F, 1.6F);
+    }
+
+    /** 裁きの光：光の柱の中の相手に大ダメージ（地形は壊さない） */
+    private static void releaseJudgment(ServerLevel level, Player player, Vec3 at) {
+        if (!player.isAlive()) return;
+        double r = LightRules.JUDGMENT_RADIUS;
+        AABB area = new AABB(at.x - r, at.y - 1, at.z - r, at.x + r, at.y + LightRules.JUDGMENT_HEIGHT, at.z + r);
+        for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, area,
+                e -> e != player && e.isAlive() && !e.isSpectator())) {
+            double dx = target.getX() - at.x, dz = target.getZ() - at.z;
+            if (dx * dx + dz * dz > r * r) continue;
+            float damage = target.isInvertedHealAndHarm() ? LightRules.JUDGMENT_UNDEAD_DAMAGE : LightRules.JUDGMENT_DAMAGE;
+            target.hurt(level.damageSources().indirectMagic(player, player),
+                    Reactions.hit(level, player, target, Element.LIGHT, damage));
+        }
+        SpellFx.judgment(Fx.server(level), at.x, at.y, at.z, r, LightRules.JUDGMENT_HEIGHT);
+        level.playSound(null, at.x, at.y, at.z, SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.PLAYERS, 1.5F, 1.7F);
+        level.playSound(null, at.x, at.y, at.z, SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 2.0F, 0.8F);
+    }
+
+    /** 聖域：唱えた場所を記録する。効果は {@link AuraHandler} が毎 tick 掛ける */
+    private static void releaseSanctuary(ServerLevel level, Player player) {
+        if (!player.isAlive()) return;
+        var data = player.getPersistentData();
+        data.putLong(LightRules.SANCTUARY_UNTIL_KEY, level.getGameTime() + LightRules.SANCTUARY_TICKS);
+        data.putDouble(LightRules.SANCTUARY_X_KEY, player.getX());
+        data.putDouble(LightRules.SANCTUARY_Y_KEY, player.getY());
+        data.putDouble(LightRules.SANCTUARY_Z_KEY, player.getZ());
+        data.putString(LightRules.SANCTUARY_DIM_KEY, level.dimension().location().toString());
+        level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.0F, 1.4F);
+    }
+
+    /** 光の盾：衝撃吸収の障壁を張る */
+    private static void releaseLightShield(ServerLevel level, Player player) {
+        if (!player.isAlive()) return;
+        player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, LightRules.SHIELD_TICKS, LightRules.SHIELD_AMPLIFIER));
+        player.getPersistentData().putLong(LightRules.SHIELD_UNTIL_KEY, level.getGameTime() + LightRules.SHIELD_TICKS);
+        double x = player.getX(), y = player.getY(), z = player.getZ();
+        SpellFx.lightShield(Fx.server(level), x, y, z, player.getBbHeight());
+        level.playSound(null, x, y, z, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.0F, 0.9F);
+        level.playSound(null, x, y, z, SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 0.6F, 1.8F);
     }
 
     private static void releaseAquaBolt(ServerLevel level, Player player, MagicCircleEntity circle) {
