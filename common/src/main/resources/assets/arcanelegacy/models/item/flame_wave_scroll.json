@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "arcanelegacy:item/flame_wave_scroll"
+  }
+}

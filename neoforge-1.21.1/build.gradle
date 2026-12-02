@@ -43,6 +43,9 @@ neoForge {
 dependencies {
     compileOnly project(':common')
     runtimeOnly project(':common')
+    // Curios API（必須依存）
+    compileOnly "top.theillusivec4.curios:curios-neoforge:${curios_neo_version}:api"
+    runtimeOnly "top.theillusivec4.curios:curios-neoforge:${curios_neo_version}"
 }
 
 def tomlProps = [
@@ -55,6 +58,7 @@ def tomlProps = [
     loader_version_range: neo_loader_version_range,
     neo_version_range : neo_version_range,
     minecraft_version_range: neo_minecraft_version_range,
+    curios_version_range: curios_neo_version_range,
 ]
 
 tasks.named('processResources', ProcessResources) {

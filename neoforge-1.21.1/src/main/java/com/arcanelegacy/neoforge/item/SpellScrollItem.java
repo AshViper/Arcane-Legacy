@@ -1,0 +1,77 @@
+package com.arcanelegacy.neoforge.item;
+
+import com.arcanelegacy.spell.Spell;
+import com.arcanelegacy.spell.SpellBookData;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.Level;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** スペルの巻物。もう片方の手に魔導書を持って使うと、そのスペルを魔導書に書き込む。 */
+public class SpellScrollItem extends Item {
+    private final Spell spell;
+
+    public SpellScrollItem(Spell spell, Properties properties) {
+        super(properties);
+        this.spell = spell;
+    }
+
+    public Spell getSpell() {
+        return spell;
+    }
+
+    @Override
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        ItemStack scroll = player.getItemInHand(hand);
+        InteractionHand other = hand == InteractionHand.MAIN_HAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+        ItemStack book = player.getItemInHand(other);
+        if (!(book.getItem() instanceof SpellBookItem)) {
+            if (!level.isClientSide) player.displayClientMessage(Component.translatable("message.arcanelegacy.need_book"), true);
+            return InteractionResultHolder.fail(scroll);
+        }
+
+        List<Spell> spells = new ArrayList<>(SpellBookItem.getSpells(book));
+        Component name = Component.translatable(spell.translationKey());
+        SpellBookData.InscribeResult result = SpellBookData.canInscribe(spells, spell);
+        if (result != SpellBookData.InscribeResult.OK) {
+            if (!level.isClientSide) {
+                player.displayClientMessage(result == SpellBookData.InscribeResult.FULL
+                        ? Component.translatable("message.arcanelegacy.book_full")
+                        : Component.translatable("message.arcanelegacy.already_known", name), true);
+            }
+            return InteractionResultHolder.fail(scroll);
+        }
+
+        if (!level.isClientSide) {
+            spells.add(spell);
+            SpellBookItem.setSpells(book, spells);
+            SpellBookItem.setSelected(book, spells.size() - 1);
+            if (!player.getAbilities().instabuild) scroll.shrink(1);
+            level.playSound(null, player.getX(), player.getY(), player.getZ(),
+                    SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 1.0F, 1.0F);
+            player.displayClientMessage(Component.translatable("message.arcanelegacy.inscribed", name)
+                    .withStyle(ChatFormatting.LIGHT_PURPLE), true);
+        }
+        return InteractionResultHolder.sidedSuccess(scroll, level.isClientSide);
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        tooltip.add(Component.translatable("tooltip.arcanelegacy.spell_entry",
+                Component.translatable(spell.translationKey()), spell.manaCost()).withStyle(ChatFormatting.GOLD));
+        tooltip.add(Component.translatable("tooltip.arcanelegacy.element",
+                Component.translatable(spell.element().translationKey())).withStyle(ChatFormatting.RED));
+        tooltip.add(Component.translatable("tooltip.arcanelegacy.desc." + spell.name()).withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("tooltip.arcanelegacy.scroll_usage").withStyle(ChatFormatting.DARK_GRAY));
+    }
+}

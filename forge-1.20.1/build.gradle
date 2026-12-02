@@ -43,6 +43,9 @@ legacyForge {
 dependencies {
     compileOnly project(':common')
     runtimeOnly project(':common')
+    // Curios API（必須依存）。legacyforge は mod* 構成で SRG 名へ変換される
+    modCompileOnly "top.theillusivec4.curios:curios-forge:${curios_forge_version}:api"
+    modRuntimeOnly "top.theillusivec4.curios:curios-forge:${curios_forge_version}"
 }
 
 def tomlProps = [
@@ -55,6 +58,7 @@ def tomlProps = [
     loader_version_range: forge_loader_version_range,
     forge_version_range : forge_version_range,
     minecraft_version_range: forge_minecraft_version_range,
+    curios_version_range: curios_forge_version_range,
 ]
 
 tasks.named('processResources', ProcessResources) {
