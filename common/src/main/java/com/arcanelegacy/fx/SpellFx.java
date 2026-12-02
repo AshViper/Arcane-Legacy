@@ -1,0 +1,439 @@
+package com.arcanelegacy.fx;
+
+import com.arcanelegacy.spell.AquaVeilRules;
+import com.arcanelegacy.spell.Element;
+import com.arcanelegacy.spell.ProminenceRules;
+
+import java.util.Random;
+
+import static com.arcanelegacy.fx.FxSprite.*;
+
+/**
+ * スペルごとの演出の振り付け（MC 非依存）。両ローダーの SpellCaster・弾・オーラから呼ぶ。
+ * 粒子は {@link FxOut} に 1 粒ずつ出す。座標は (x, y, z) が足元・着弾点など、h は体の高さ。
+ */
+public final class SpellFx {
+    private static final Random RND = new Random();
+
+    private SpellFx() {}
+
+    // ---------------------------------------------------------------- 小道具
+
+    private static double rnd(double spread) {
+        return (RND.nextDouble() * 2 - 1) * spread;
+    }
+
+    private static void placed(FxOut out, Element e, FxSprite s, double x, double y, double z, double size, int life) {
+        out.emit(e, s, x, y, z, size, life, 0);
+    }
+
+    /** 中心から全方向へ飛び散る */
+    private static void spray(FxOut out, Element e, FxSprite s, double x, double y, double z, int n,
+                              double offset, double speed, double up) {
+        for (int i = 0; i < n; i++) {
+            double vx = RND.nextGaussian(), vy = RND.nextGaussian(), vz = RND.nextGaussian();
+            double len = Math.max(1e-3, Math.sqrt(vx * vx + vy * vy + vz * vz));
+            double sp = speed * (0.5 + RND.nextDouble() * 0.5) / len;
+            out.emit(e, s, x + rnd(offset), y + rnd(offset), z + rnd(offset), vx * sp, vy * sp + up, vz * sp);
+        }
+    }
+
+    /** 水平な輪の上に並べ、外向き outSpeed・上向き upSpeed で飛ばす */
+    private static void ring(FxOut out, Element e, FxSprite s, double x, double y, double z, double r, int n,
+                             double outSpeed, double upSpeed) {
+        double phase = RND.nextDouble() * Math.PI * 2;
+        for (int i = 0; i < n; i++) {
+            double a = phase + Math.PI * 2 * i / n, cx = Math.cos(a), cz = Math.sin(a);
+            out.emit(e, s, x + cx * r, y, z + cz * r, cx * outSpeed, upSpeed, cz * outSpeed);
+        }
+    }
+
+    /** a から b へ点を並べる（止まった粒） */
+    private static void line(FxOut out, Element e, FxSprite s, double ax, double ay, double az,
+                             double bx, double by, double bz, double step) {
+        double dx = bx - ax, dy = by - ay, dz = bz - az;
+        int n = Math.max(1, (int) (Math.sqrt(dx * dx + dy * dy + dz * dz) / step));
+        for (int i = 0; i <= n; i++) {
+            double t = i / (double) n;
+            out.emit(e, s, ax + dx * t, ay + dy * t, az + dz * t, 0, 0, 0);
+        }
+    }
+
+    /** 足元から体を巻いて昇る螺旋（strands 本） */
+    private static void spiral(FxOut out, Element e, FxSprite s, double x, double y, double z, double h,
+                               int strands, int perStrand, double r0, double r1, double turns, double up) {
+        double phase = RND.nextDouble() * Math.PI * 2;
+        for (int k = 0; k < strands; k++) {
+            for (int i = 0; i <= perStrand; i++) {
+                double t = i / (double) perStrand;
+                double a = phase + t * Math.PI * 2 * turns + k * Math.PI * 2 / strands;
+                double r = r0 + (r1 - r0) * t;
+                out.emit(e, s, x + Math.cos(a) * r, y + t * h, z + Math.sin(a) * r, -Math.sin(a) * 0.03, up, Math.cos(a) * 0.03);
+            }
+        }
+    }
+
+    /** 縦に柱の絵を積む（下端 y、高さ h） */
+    private static void column(FxOut out, Element e, double x, double y, double z, double h, double width, int life) {
+        int n = Math.max(1, (int) Math.ceil(h / (width * 1.6)));
+        double seg = h / n;
+        for (int i = 0; i < n; i++) {
+            placed(out, e, PILLAR, x, y + seg * (i + 0.5), z, seg * 0.62, life + i);
+        }
+    }
+
+    // ---------------------------------------------------------------- 共通: 魔法陣
+
+    /** 魔法陣が開いたとき: まわりから光の粒が中心へ吸い込まれる */
+    public static void circleOpen(FxOut out, Element e, double x, double y, double z, boolean ground) {
+        for (int i = 0; i < 18; i++) {
+            double vx = RND.nextGaussian(), vy = ground ? Math.abs(RND.nextGaussian()) * 0.6 : RND.nextGaussian(), vz = RND.nextGaussian();
+            double len = Math.max(1e-3, Math.sqrt(vx * vx + vy * vy + vz * vz));
+            double d = 1.6 + RND.nextDouble() * 0.6;
+            double px = vx / len * d, py = vy / len * d, pz = vz / len * d;
+            out.emit(e, i % 3 == 0 ? TWINKLE : MOTE, x + px, y + py, z + pz, -px * 0.12, -py * 0.12, -pz * 0.12);
+        }
+        if (ground) {
+            placed(out, e, SHOCKWAVE, x, y + 0.02, z, 1.8, 10);
+        }
+    }
+
+    /** 魔法を放った瞬間: 魔法陣の中心で光がはじける */
+    public static void circleRelease(FxOut out, Element e, double x, double y, double z, boolean ground) {
+        placed(out, e, BURST, x, y + (ground ? 0.3 : 0), z, ground ? 1.2 : 1.0, 7);
+        spray(out, e, TWINKLE, x, y + (ground ? 0.3 : 0), z, 6, 0.3, 0.18, 0.02);
+        if (ground) {
+            placed(out, e, SHOCKWAVE, x, y + 0.03, z, 2.6, 12);
+        }
+    }
+
+    // ---------------------------------------------------------------- 火
+
+    /** ファイアーボール発射: 前へ吹き出す火花と炎 */
+    public static void fireballLaunch(FxOut out, double x, double y, double z, double dx, double dy, double dz) {
+        Element e = Element.FIRE;
+        placed(out, e, BURST, x, y, z, 0.9, 6);
+        for (int i = 0; i < 14; i++) {
+            double s = 0.25 + RND.nextDouble() * 0.35;
+            out.emit(e, SPARK, x, y, z, dx * s + rnd(0.12), dy * s + rnd(0.12), dz * s + rnd(0.12));
+        }
+        for (int i = 0; i < 6; i++) {
+            out.emit(e, FLAME, x + rnd(0.25), y + rnd(0.25), z + rnd(0.25), dx * 0.08, dy * 0.08 + 0.02, dz * 0.08);
+        }
+    }
+
+    /** ファイアーボールの軌跡（クライアントで毎 tick）。v は弾の速度 */
+    public static void fireballTrail(FxOut out, double x, double y, double z, double vx, double vy, double vz) {
+        Element e = Element.FIRE;
+        for (int i = 0; i < 2; i++) {
+            double t = RND.nextDouble();
+            out.emit(e, FLAME, x - vx * t + rnd(0.12), y - vy * t + rnd(0.12), z - vz * t + rnd(0.12),
+                    rnd(0.01), 0.01, rnd(0.01));
+        }
+        out.emit(e, MOTE, x + rnd(0.2), y + rnd(0.2), z + rnd(0.2), rnd(0.04) - vx * 0.05, 0.02, rnd(0.04) - vz * 0.05);
+        if (RND.nextInt(3) == 0) out.emit(e, TWINKLE, x + rnd(0.3), y + rnd(0.3), z + rnd(0.3), 0, 0, 0);
+        if (RND.nextInt(4) == 0) out.emit(e, CLOUD, x - vx * 0.5, y - vy * 0.5, z - vz * 0.5, 0, 0.01, 0);
+    }
+
+    /** ファイアーボール着弾 */
+    public static void fireballImpact(FxOut out, double x, double y, double z) {
+        Element e = Element.FIRE;
+        placed(out, e, CORE, x, y, z, 1.1, 5);
+        placed(out, e, BURST, x, y, z, 2.0, 9);
+        spray(out, e, SPARK, x, y, z, 22, 0.15, 0.45, 0.05);
+        spray(out, e, FLAME, x, y, z, 10, 0.3, 0.12, 0.04);
+        spray(out, e, MOTE, x, y, z, 12, 0.3, 0.2, 0.08);
+        spray(out, e, CLOUD, x, y, z, 4, 0.3, 0.04, 0.02);
+    }
+
+    /** プロミネンス発動: 足元から炎の螺旋が噴き上がり、炎の輪が広がる */
+    public static void prominenceRelease(FxOut out, double x, double y, double z, double h) {
+        Element e = Element.FIRE;
+        placed(out, e, SHOCKWAVE, x, y + 0.05, z, 3.6, 16);
+        placed(out, e, SIGIL, x, y + 0.04, z, 1.4, 28);
+        spiral(out, e, FLAME, x, y, z, h * 1.3, 3, 14, 0.9, 0.35, 1.5, 0.06);
+        ring(out, e, SPARK, x, y + 0.2, z, 0.5, 20, 0.35, 0.12);
+        ring(out, e, WISP, x, y + h * 0.5, z, 0.7, 6, 0.05, 0.03);
+        spray(out, e, MOTE, x, y + h * 0.6, z, 16, 0.4, 0.15, 0.12);
+        placed(out, e, PILLAR, x, y + h * 0.55, z, h * 0.6, 10);
+    }
+
+    /** プロミネンス中（サーバーで毎 tick）: 体を巻いて昇る炎・火の粉・鼓動のような輪 */
+    public static void prominenceAura(FxOut out, long now, double x, double y, double z, double h, double r) {
+        Element e = Element.FIRE;
+        int flames = 3;
+        for (int k = 0; k < flames; k++) {
+            double a = ProminenceRules.flameAngle(now, k, flames);
+            double fh = ProminenceRules.flameHeight(now, k) * h;
+            out.emit(e, FLAME, x + Math.cos(a) * r, y + fh, z + Math.sin(a) * r, 0, 0.02, 0);
+        }
+        if (now % 3 == 0) out.emit(e, MOTE, x + rnd(r), y + RND.nextDouble() * h, z + rnd(r), rnd(0.02), 0.05, rnd(0.02));
+        if (now % 6 == 0) {
+            double a = now * 0.3;
+            out.emit(e, WISP, x + Math.cos(a) * r * 1.2, y + h * 0.5, z + Math.sin(a) * r * 1.2, -Math.sin(a) * 0.05, 0.02, Math.cos(a) * 0.05);
+        }
+        if (now % 40 == 0) placed(out, e, SHOCKWAVE, x, y + 0.05, z, 1.4, 14);
+    }
+
+    /** プロミネンス終了: 火が煙と火の粉になって消える */
+    public static void prominenceEnd(FxOut out, double x, double y, double z, double h) {
+        Element e = Element.FIRE;
+        spray(out, e, CLOUD, x, y + h * 0.5, z, 6, 0.4, 0.04, 0.03);
+        spray(out, e, MOTE, x, y + h * 0.5, z, 12, 0.4, 0.12, 0.06);
+    }
+
+    /** バーニング: 足元の紋章から火柱が噴き上がる */
+    public static void burning(FxOut out, double x, double y, double z, double r, double h) {
+        Element e = Element.FIRE;
+        placed(out, e, SIGIL, x, y + 0.04, z, r * 1.2, 26);
+        placed(out, e, SHOCKWAVE, x, y + 0.06, z, r * 1.8, 14);
+        column(out, e, x, y, z, h, 0.8, 14);
+        for (int i = 0; i < 36; i++) {
+            double a = RND.nextDouble() * Math.PI * 2, d = Math.sqrt(RND.nextDouble()) * r * 0.7;
+            out.emit(e, FLAME, x + Math.cos(a) * d, y + RND.nextDouble() * h * 0.6, z + Math.sin(a) * d,
+                    rnd(0.02), 0.12 + RND.nextDouble() * 0.18, rnd(0.02));
+        }
+        ring(out, e, FLAME, x, y + 0.1, z, r * 0.8, 16, 0.08, 0.06);
+        for (int i = 0; i < 12; i++) {
+            out.emit(e, STREAK, x + rnd(r * 0.5), y + RND.nextDouble() * h * 0.5, z + rnd(r * 0.5), 0, 0.3 + RND.nextDouble() * 0.3, 0);
+        }
+        spray(out, e, SPARK, x, y + h * 0.4, z, 20, 0.5, 0.4, 0.15);
+        spray(out, e, MOTE, x, y + h * 0.5, z, 14, 0.6, 0.15, 0.1);
+        spray(out, e, CLOUD, x, y + h, z, 6, 0.5, 0.05, 0.03);
+    }
+
+    // ---------------------------------------------------------------- 水
+
+    public static void aquaBoltLaunch(FxOut out, double x, double y, double z, double dx, double dy, double dz) {
+        Element e = Element.WATER;
+        placed(out, e, BURST, x, y, z, 0.9, 6);
+        for (int i = 0; i < 16; i++) {
+            double s = 0.2 + RND.nextDouble() * 0.3;
+            out.emit(e, MOTE, x, y, z, dx * s + rnd(0.12), dy * s + rnd(0.12) + 0.05, dz * s + rnd(0.12));
+        }
+        spray(out, e, SPARK, x, y, z, 6, 0.3, 0.05, 0.02);
+    }
+
+    public static void aquaBoltTrail(FxOut out, double x, double y, double z, double vx, double vy, double vz) {
+        Element e = Element.WATER;
+        for (int i = 0; i < 2; i++) {
+            double t = RND.nextDouble();
+            out.emit(e, SPARK, x - vx * t + rnd(0.15), y - vy * t + rnd(0.15), z - vz * t + rnd(0.15), rnd(0.01), 0.01, rnd(0.01));
+        }
+        out.emit(e, MOTE, x + rnd(0.15), y + rnd(0.15), z + rnd(0.15), rnd(0.03), 0.04, rnd(0.03));
+        if (RND.nextInt(2) == 0) {
+            double a = RND.nextDouble() * Math.PI * 2;
+            out.emit(e, WISP, x - vx * 0.4, y - vy * 0.4, z - vz * 0.4, Math.cos(a) * 0.02, 0, Math.sin(a) * 0.02);
+        }
+        if (RND.nextInt(3) == 0) out.emit(e, TWINKLE, x + rnd(0.3), y + rnd(0.3), z + rnd(0.3), 0, 0, 0);
+    }
+
+    public static void aquaBoltImpact(FxOut out, double x, double y, double z) {
+        Element e = Element.WATER;
+        placed(out, e, CORE, x, y, z, 0.9, 5);
+        placed(out, e, BURST, x, y, z, 1.9, 9);
+        spray(out, e, MOTE, x, y, z, 26, 0.15, 0.35, 0.15);
+        spray(out, e, SPARK, x, y, z, 8, 0.3, 0.08, 0.02);
+        spray(out, e, FLAME, x, y, z, 5, 0.2, 0.05, 0.08);
+        spray(out, e, CLOUD, x, y, z, 4, 0.3, 0.04, 0.01);
+    }
+
+    /** アクアヴェール発動: 水の帯が体を巻き上がり、波紋が広がる */
+    public static void aquaVeilRelease(FxOut out, double x, double y, double z, double h) {
+        Element e = Element.WATER;
+        placed(out, e, SHOCKWAVE, x, y + 0.05, z, 3.4, 18);
+        placed(out, e, SIGIL, x, y + 0.04, z, 1.4, 28);
+        spiral(out, e, WISP, x, y, z, h * 1.2, 3, 10, 0.9, 0.5, 1.25, 0.04);
+        ring(out, e, FLAME, x, y + 0.1, z, 0.6, 10, 0.1, 0.1);
+        spray(out, e, SPARK, x, y + h * 0.4, z, 18, 0.5, 0.05, 0.04);
+        for (int i = 0; i < 20; i++) {
+            out.emit(e, MOTE, x + rnd(0.9), y + h + 0.6 + RND.nextDouble() * 0.6, z + rnd(0.9), 0, 0, 0);
+        }
+        placed(out, e, PILLAR, x, y + h * 0.55, z, h * 0.6, 10);
+    }
+
+    /** アクアヴェール中（サーバーで毎 tick）: 体のまわりを降りる水の帯・昇る泡 */
+    public static void aquaVeilAura(FxOut out, long now, double x, double y, double z, double h, double r) {
+        Element e = Element.WATER;
+        int drops = 3;
+        for (int k = 0; k < drops; k++) {
+            double a = AquaVeilRules.dropAngle(now, k, drops);
+            double dh = AquaVeilRules.dropHeight(now, k) * h;
+            out.emit(e, MOTE, x + Math.cos(a) * r, y + dh, z + Math.sin(a) * r, 0, 0, 0);
+        }
+        if (now % 4 == 0) out.emit(e, SPARK, x + rnd(r), y + RND.nextDouble() * h * 0.5, z + rnd(r), 0, 0.02, 0);
+        if (now % 7 == 0) {
+            double a = -now * 0.25;
+            out.emit(e, WISP, x + Math.cos(a) * r * 1.2, y + h * 0.4, z + Math.sin(a) * r * 1.2, Math.sin(a) * 0.04, 0.0, -Math.cos(a) * 0.04);
+        }
+        if (now % 50 == 0) placed(out, e, SHOCKWAVE, x, y + 0.05, z, 1.5, 16);
+    }
+
+    public static void aquaVeilEnd(FxOut out, double x, double y, double z, double h) {
+        Element e = Element.WATER;
+        spray(out, e, MOTE, x, y + h * 0.5, z, 20, 0.3, 0.2, 0.1);
+        spray(out, e, CLOUD, x, y + h * 0.5, z, 4, 0.4, 0.03, 0.01);
+    }
+
+    /** ガイザー: 足元の紋章から水柱が噴き上がり、頂上から水が降り注ぐ */
+    public static void geyser(FxOut out, double x, double y, double z, double r, double h) {
+        Element e = Element.WATER;
+        placed(out, e, SIGIL, x, y + 0.04, z, r * 1.2, 26);
+        placed(out, e, SHOCKWAVE, x, y + 0.06, z, r * 2.0, 16);
+        column(out, e, x, y, z, h, 0.8, 14);
+        for (int i = 0; i < 18; i++) {
+            out.emit(e, STREAK, x + rnd(r * 0.4), y + RND.nextDouble() * h * 0.4, z + rnd(r * 0.4), 0, 0.45 + RND.nextDouble() * 0.35, 0);
+        }
+        for (int i = 0; i < 36; i++) {
+            double a = RND.nextDouble() * Math.PI * 2, s = 0.1 + RND.nextDouble() * 0.2;
+            out.emit(e, MOTE, x + rnd(0.3), y + h, z + rnd(0.3), Math.cos(a) * s, 0.15 + RND.nextDouble() * 0.2, Math.sin(a) * s);
+        }
+        ring(out, e, FLAME, x, y + 0.1, z, r * 0.7, 10, 0.05, 0.12);
+        spray(out, e, CLOUD, x, y + 0.3, z, 6, 0.6, 0.05, 0.01);
+        spray(out, e, CLOUD, x, y + h, z, 4, 0.5, 0.05, 0.02);
+        spray(out, e, SPARK, x, y + h * 0.5, z, 10, 0.5, 0.05, 0.05);
+    }
+
+    // ---------------------------------------------------------------- 雷・自然・光・闇
+
+    /** サンダーボルト: 空から標的へ折れ曲がる稲妻、着弾の閃光と放電の輪 */
+    public static void thunderbolt(FxOut out, double x, double y, double z, double h) {
+        Element e = Element.LIGHTNING;
+        double hx = x, hy = y + h * 0.5, hz = z;
+        double tx = hx + RND.nextGaussian() * 1.2, ty = hy + 12, tz = hz + RND.nextGaussian() * 1.2;
+        double px = tx, py = ty, pz = tz;
+        int segs = 9;
+        for (int i = 1; i <= segs; i++) {
+            double t = i / (double) segs;
+            double nx = tx + (hx - tx) * t, ny = ty + (hy - ty) * t, nz = tz + (hz - tz) * t;
+            if (i < segs) {
+                nx += RND.nextGaussian() * 0.5;
+                nz += RND.nextGaussian() * 0.5;
+            }
+            line(out, e, MOTE, px, py, pz, nx, ny, nz, 0.22);
+            placed(out, e, PILLAR, (px + nx) / 2, (py + ny) / 2, (pz + nz) / 2, (py - ny) * 0.65, 6);
+            if (i > 2 && i < segs - 1 && RND.nextInt(3) == 0) {
+                line(out, e, SPARK, nx, ny, nz, nx + RND.nextGaussian() * 1.4, ny - 1.2 - RND.nextDouble(), nz + RND.nextGaussian() * 1.4, 0.25);
+            }
+            px = nx;
+            py = ny;
+            pz = nz;
+        }
+        placed(out, e, CORE, hx, hy, hz, 1.6, 5);
+        placed(out, e, BURST, hx, hy, hz, 2.4, 8);
+        placed(out, e, SHOCKWAVE, x, y + 0.05, z, 3.2, 10);
+        spray(out, e, SPARK, hx, hy, hz, 26, 0.3, 0.5, 0.05);
+        ring(out, e, FLAME, x, y + 0.1, z, 0.4, 12, 0.3, 0.04);
+        spray(out, e, TWINKLE, hx, hy, hz, 8, 0.6, 0.1, 0.02);
+        spray(out, e, CLOUD, tx, ty, tz, 6, 1.0, 0.04, 0);
+    }
+
+    /** リグロウス: 紋章から蔓が伸び、二重螺旋の蔓が昇って頭上で葉と花びらが舞う */
+    public static void regrowth(FxOut out, double x, double y, double z, double h) {
+        Element e = Element.NATURE;
+        placed(out, e, SIGIL, x, y + 0.04, z, 1.6, 30);
+        placed(out, e, SHOCKWAVE, x, y + 0.05, z, 2.6, 16);
+        for (int k = 0; k < 4; k++) {
+            double a = Math.PI / 4 + k * Math.PI / 2;
+            placed(out, e, PILLAR, x + Math.cos(a) * 1.0, y + 0.55, z + Math.sin(a) * 1.0, 0.6, 20 + k * 2);
+        }
+        spiral(out, e, FLAME, x, y, z, h * 1.15, 2, 14, 0.9, 0.45, 2.0, 0.01);
+        spray(out, e, MOTE, x, y + h + 0.3, z, 16, 0.5, 0.12, 0.08);
+        spray(out, e, SPARK, x, y + h + 0.3, z, 14, 0.5, 0.12, 0.08);
+        for (int i = 0; i < 10; i++) {
+            out.emit(e, TWINKLE, x + rnd(0.6), y + RND.nextDouble() * h, z + rnd(0.6), 0, 0.03, 0);
+        }
+        spray(out, e, CLOUD, x, y + 0.3, z, 4, 0.6, 0.03, 0.01);
+    }
+
+    /** レディアンス: 天から光の柱が降り、光の輪が広がって、照らした相手へ光が飛ぶ。targets は {x, y, z} の並び */
+    public static void radiance(FxOut out, double x, double y, double z, double h, double radius, Iterable<double[]> targets) {
+        Element e = Element.LIGHT;
+        column(out, e, x, y, z, 9, 0.9, 14);
+        double cy = y + h * 0.65;
+        placed(out, e, CORE, x, cy, z, 1.8, 6);
+        placed(out, e, BURST, x, cy, z, 2.6, 9);
+        placed(out, e, SHOCKWAVE, x, y + 0.05, z, radius, 18);
+        placed(out, e, SHOCKWAVE, x, y + 0.08, z, radius * 0.55, 14);
+        placed(out, e, SIGIL, x, y + 0.04, z, 1.6, 26);
+        ring(out, e, SPARK, x, y + 0.6, z, 0.5, 28, radius / 14.0, 0.0);
+        spray(out, e, MOTE, x, cy, z, 24, 1.2, 0.05, 0.03);
+        for (int i = 0; i < 8; i++) {
+            out.emit(e, FLAME, x + rnd(1.2), y + h + 1 + RND.nextDouble(), z + rnd(1.2), 0, 0, 0);
+        }
+        for (double[] t : targets) {
+            line(out, e, MOTE, x, cy, z, t[0], t[1], t[2], 0.35);
+            placed(out, e, BURST, t[0], t[1], t[2], 1.0, 7);
+            spray(out, e, TWINKLE, t[0], t[1], t[2], 4, 0.3, 0.08, 0.02);
+        }
+    }
+
+    /** シャドウバインド: 目の紋章から影の鎖が伸びて標的に絡み、影の輪が締め付ける */
+    public static void shadowBind(FxOut out, double x, double y, double z, double h) {
+        Element e = Element.DARK;
+        placed(out, e, SIGIL, x, y + 0.04, z, 2.0, 30);
+        placed(out, e, SHOCKWAVE, x, y + 0.05, z, 2.8, 14);
+        for (int k = 0; k < 4; k++) {
+            double a = Math.PI / 4 + k * Math.PI / 2;
+            double fx = x + Math.cos(a) * 2.4, fz = z + Math.sin(a) * 2.4;
+            double tx = x + Math.cos(a) * 0.3, ty = y + h * 0.55, tz = z + Math.sin(a) * 0.3;
+            line(out, e, SPARK, fx, y + 0.05, fz, tx, ty, tz, 0.2);
+            placed(out, e, PILLAR, x + Math.cos(a) * 1.2, y + h * 0.4, z + Math.sin(a) * 1.2, h * 0.45, 22);
+        }
+        for (int j = 0; j < 3; j++) {
+            double ry = y + h * (0.25 + j * 0.3);
+            ring(out, e, WISP, x, ry, z, 0.9, 6, -0.04, 0);
+        }
+        ring(out, e, FLAME, x, y + 0.1, z, 1.3, 12, -0.03, 0.06);
+        placed(out, e, CORE, x, y + h * 0.55, z, 0.9, 12);
+        placed(out, e, BURST, x, y + h * 0.55, z, 1.5, 8);
+        spray(out, e, CLOUD, x, y + 0.3, z, 8, 0.8, 0.03, 0.01);
+        spray(out, e, MOTE, x, y + h * 0.5, z, 10, 0.5, 0.08, 0.03);
+    }
+
+    // ---------------------------------------------------------------- 爆発・風
+
+    /** ブラスト: 紋章の上で閃光が膨らみ、爆風の輪と火花・煙が四方へ飛ぶ */
+    public static void blast(FxOut out, double x, double y, double z, double r) {
+        Element e = Element.EXPLOSION;
+        placed(out, e, SIGIL, x, y + 0.04, z, r * 0.7, 14);
+        placed(out, e, CORE, x, y + 0.9, z, r * 0.9, 6);
+        placed(out, e, BURST, x, y + 0.9, z, r * 1.6, 10);
+        placed(out, e, SHOCKWAVE, x, y + 0.06, z, r * 2.2, 14);
+        placed(out, e, SHOCKWAVE, x, y + 0.1, z, r * 1.2, 10);
+        spray(out, e, SPARK, x, y + 0.9, z, 40, 0.3, 0.7, 0.05);
+        spray(out, e, MOTE, x, y + 0.9, z, 30, 0.4, 0.5, 0.08);
+        ring(out, e, FLAME, x, y + 0.15, z, r * 0.3, 14, 0.25, 0.1);
+        spray(out, e, CLOUD, x, y + 0.8, z, 12, 0.8, 0.12, 0.03);
+        spray(out, e, TWINKLE, x, y + 0.9, z, 10, 0.5, 0.2, 0.02);
+    }
+
+    /** ゲイル: 足元から渦を巻く風が昇り、輪が広がって突風が外へ吹き抜ける */
+    public static void gale(FxOut out, double x, double y, double z, double r, double h) {
+        Element e = Element.WIND;
+        placed(out, e, SIGIL, x, y + 0.04, z, r * 0.6, 20);
+        placed(out, e, SHOCKWAVE, x, y + 0.06, z, r * 2.0, 14);
+        placed(out, e, BURST, x, y + 0.6, z, r * 1.0, 8);
+        spiral(out, e, WISP, x, y, z, h, 3, 12, r * 0.8, r * 0.3, 2.0, 0.02);
+        for (int i = 0; i < 14; i++) {
+            out.emit(e, STREAK, x + rnd(r * 0.5), y + RND.nextDouble() * h * 0.6, z + rnd(r * 0.5), 0, 0.5 + RND.nextDouble() * 0.3, 0);
+        }
+        ring(out, e, MOTE, x, y + 0.3, z, r * 0.3, 20, 0.3, 0.06);
+        ring(out, e, SPARK, x, y + 0.5, z, r * 0.3, 14, 0.25, 0.1);
+        spray(out, e, CLOUD, x, y + 0.5, z, 8, 0.6, 0.08, 0.04);
+    }
+
+    /** テイルウィンド: 紋章から風が体を巻いて昇り、足元に風の輪が残る */
+    public static void tailwind(FxOut out, double x, double y, double z, double h) {
+        Element e = Element.WIND;
+        placed(out, e, SIGIL, x, y + 0.04, z, 1.6, 26);
+        placed(out, e, SHOCKWAVE, x, y + 0.05, z, 2.6, 16);
+        spiral(out, e, WISP, x, y, z, h * 1.2, 3, 14, 0.9, 0.5, 2.5, 0.02);
+        spiral(out, e, STREAK, x, y, z, h, 2, 8, 0.8, 0.6, 1.5, 0.05);
+        ring(out, e, MOTE, x, y + 0.2, z, 0.8, 16, 0.12, 0.08);
+        for (int i = 0; i < 8; i++) {
+            out.emit(e, TWINKLE, x + rnd(0.7), y + RND.nextDouble() * h, z + rnd(0.7), 0, 0.03, 0);
+        }
+        spray(out, e, CLOUD, x, y + 0.3, z, 5, 0.6, 0.05, 0.02);
+    }
+}
