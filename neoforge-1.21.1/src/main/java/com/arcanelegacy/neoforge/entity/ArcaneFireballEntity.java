@@ -32,6 +32,9 @@ import net.minecraft.world.phys.Vec3;
  * 見た目は ArcaneFireballRenderer、軌跡と着弾の火花はここで出す。殴って打ち返すことはできない。
  */
 public class ArcaneFireballEntity extends AbstractHurtingProjectile {
+    /** ランクの強さ（撃つときに設定） */
+    public float power = 1F;
+
     public static final float DAMAGE = 5.0F;
     public static final int BURN_SECONDS = 5;
 
@@ -79,7 +82,7 @@ public class ArcaneFireballEntity extends AbstractHurtingProjectile {
         Entity target = result.getEntity();
         int fireTicks = target.getRemainingFireTicks();
         target.igniteForSeconds(BURN_SECONDS);
-        float damage = DAMAGE;
+        float damage = DAMAGE * power;
         if (level() instanceof ServerLevel server && getOwner() instanceof Player caster && target instanceof LivingEntity hit) {
             damage = Reactions.hit(server, caster, hit, Element.FIRE, damage);
         }
@@ -108,6 +111,7 @@ public class ArcaneFireballEntity extends AbstractHurtingProjectile {
         if (level() instanceof ServerLevel server) {
             Vec3 p = result.getLocation();
             SpellFx.fireballImpact(Fx.server(server), p.x, p.y, p.z);
+            com.arcanelegacy.fx.Flair.play(Fx.server(server), "fireball", p.x, p.y, p.z);
             server.playSound(null, p.x, p.y, p.z, SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 0.8F, 1.3F);
             discard();
         }

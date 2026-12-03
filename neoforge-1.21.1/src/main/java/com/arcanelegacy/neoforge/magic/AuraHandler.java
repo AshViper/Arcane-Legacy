@@ -84,9 +84,9 @@ public final class AuraHandler {
             if (dx * dx + dz * dz > r * r) continue;
             if (e.isInvertedHealAndHarm()) {
                 e.hurt(level.damageSources().indirectMagic(caster, caster),
-                        Reactions.hit(level, caster, e, Element.LIGHT, LightRules.SANCTUARY_UNDEAD_DAMAGE));
+                        Reactions.hit(level, caster, e, Element.LIGHT, LightRules.SANCTUARY_UNDEAD_DAMAGE * data.getFloat(LightRules.SANCTUARY_POWER_KEY)));
             } else if (e instanceof Player || (e instanceof OwnableEntity pet && caster.getUUID().equals(pet.getOwnerUUID()))) {
-                e.heal(LightRules.SANCTUARY_HEAL);
+                e.heal(LightRules.SANCTUARY_HEAL * data.getFloat(LightRules.SANCTUARY_POWER_KEY));
             }
         }
         level.playSound(null, x, y, z, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.5F, 1.5F);

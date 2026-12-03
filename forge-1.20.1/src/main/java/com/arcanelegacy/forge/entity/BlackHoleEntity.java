@@ -58,8 +58,8 @@ public class BlackHoleEntity extends Entity {
         hole.spell = spell;
         hole.art = art;
         level.addFreshEntity(hole);
-        hole.sound(SoundEvents.BEACON_ACTIVATE, 0.5F, 2.0F);
-        hole.sound(SoundEvents.END_PORTAL_SPAWN, 0.5F, 0.6F);
+        hole.sound(SoundEvents.BEACON_ACTIVATE, 3.0F, 0.5F);
+        hole.sound(SoundEvents.END_PORTAL_SPAWN, 2.0F, 0.6F);
     }
 
     public int getDuration() {
@@ -80,9 +80,9 @@ public class BlackHoleEntity extends Entity {
             discard();
             return;
         }
-        SpellFx.blackHole(Fx.server(level), tickCount, getDuration(), getX(), getY(), getZ(), floor, art.radius());
-        if (tickCount % 20 == 5) sound(SoundEvents.BEACON_AMBIENT, 1.5F, 0.5F);
-        if (tickCount % 10 == 0) sound(SoundEvents.PORTAL_AMBIENT, 0.4F, 0.5F + (float) tickCount / getDuration());
+        SpellFx.blackHole(Fx.farServer(level), tickCount, getDuration(), getX(), getY(), getZ(), floor, art.radius());
+        if (tickCount % 20 == 5) sound(SoundEvents.BEACON_AMBIENT, 4.0F, 0.5F);
+        if (tickCount % 10 == 0) sound(SoundEvents.PORTAL_AMBIENT, 2.0F, 0.5F + (float) tickCount / getDuration());
         attract(level);
     }
 
@@ -124,16 +124,16 @@ public class BlackHoleEntity extends Entity {
                 new AABB(center, center).inflate(BlackHoleRules.BURST_RADIUS), this::pullable)) {
             Vec3 d = t.getBoundingBox().getCenter().subtract(center);
             if (d.length() > BlackHoleRules.BURST_RADIUS) continue;
-            damage(level, t, BlackHoleRules.BURST_DAMAGE);
+            damage(level, t, BlackHoleRules.BURST_DAMAGE * art.power());
             Vec3 flat = d.multiply(1, 0, 1);
             Vec3 dir = flat.lengthSqr() < 1e-4 ? Vec3.ZERO : flat.normalize();
             t.setDeltaMovement(dir.x * BlackHoleRules.BURST_PUSH, 0.5, dir.z * BlackHoleRules.BURST_PUSH);
             t.hurtMarked = true;
             Reactions.launched(t);
         }
-        SpellFx.blackHoleBurst(Fx.server(level), center.x, center.y, center.z, floor);
-        sound(SoundEvents.GENERIC_EXPLODE, 1.2F, 0.6F);
-        sound(SoundEvents.BEACON_DEACTIVATE, 1.0F, 1.6F);
+        SpellFx.blackHoleBurst(Fx.farServer(level), center.x, center.y, center.z, floor);
+        sound(SoundEvents.GENERIC_EXPLODE, 4.0F, 0.5F);
+        sound(SoundEvents.BEACON_DEACTIVATE, 3.0F, 1.6F);
     }
 
     private void damage(ServerLevel level, LivingEntity t, float amount) {
@@ -160,6 +160,12 @@ public class BlackHoleEntity extends Entity {
     @Override
     public AABB getBoundingBoxForCulling() {
         return getBoundingBox().inflate(BlackHoleRules.JET_LENGTH + 1);
+    }
+
+    /** 当たり判定は小さいので、そのままだと少し離れただけで描かれなくなる */
+    @Override
+    public boolean shouldRenderAtSqrDistance(double distance) {
+        return distance < 256 * 256;
     }
 
     @Override

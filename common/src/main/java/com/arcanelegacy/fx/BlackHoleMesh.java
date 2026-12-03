@@ -16,15 +16,15 @@ public final class BlackHoleMesh {
         void vertex(float x, float y, float z, float r, float g, float b, float a);
     }
 
-    private static final int SEGMENTS = 64;
-    private static final int RINGS = 9;
+    private static final int SEGMENTS = 96;
+    private static final int RINGS = 14;
 
     private BlackHoleMesh() {}
 
     /** 黒い影の球 */
     public static void shadow(Out out, double age, int duration) {
         double radius = BlackHoleRules.SHADOW * BlackHoleRules.scale(age, duration);
-        int lat = 16, lon = 32;
+        int lat = 24, lon = 48;
         for (int i = 0; i < lat; i++) {
             double a0 = Math.PI * i / lat - Math.PI / 2, a1 = Math.PI * (i + 1) / lat - Math.PI / 2;
             for (int j = 0; j < lon; j++) {
@@ -85,7 +85,8 @@ public final class BlackHoleMesh {
         // ケプラー回転: 角速度は r^-1.5 に比例し、内側ほど速い
         double w = 0.42 * Math.pow(BlackHoleRules.DISK_INNER / r, 1.5);
         double flow = a - w * age;
-        double clumps = 0.72 + 0.18 * Math.sin(flow * 3 + r * 4.0) + 0.10 * Math.sin(flow * 7 - r * 9.0);
+        double u = r / BlackHoleRules.DISK_INNER * 1.35;
+        double clumps = 0.72 + 0.18 * Math.sin(flow * 3 + u * 4.0) + 0.10 * Math.sin(flow * 7 - u * 9.0);
         // ドップラー: ガスの進む向きがカメラ側なら明るく、遠ざかる側は暗い
         double[] v = onDisk(1, a + Math.PI / 2);
         double toward = v[0] * view[0] + v[1] * view[1] + v[2] * view[2];
@@ -185,7 +186,7 @@ public final class BlackHoleMesh {
     private static void jetVertex(Out out, double[] axis, double[] side, int dir, double t, int half, double age,
                                   double scale, float[] color) {
         double along = dir * (BlackHoleRules.SHADOW * 0.9 + BlackHoleRules.JET_LENGTH * t) * scale;
-        double width = half * (0.12 + 0.5 * t) * scale;
+        double width = half * (0.35 + 1.3 * t) * scale;
         // 外へ流れる濃淡
         double knots = 0.75 + 0.25 * Math.sin(t * 18 - age * 0.9);
         double alpha = half == 0 ? 0.7 * Math.pow(1 - t, 1.4) * knots : 0;

@@ -19,10 +19,11 @@ import java.util.List;
  * @param statuses 付ける効果（SELF は自分、それ以外は当てた相手）
  * @param allies   展開型の領域の中で、自分と味方に掛け続ける効果（FIELD 以外は空）
  * @param summon   呼び出すもの（SUMMON 以外は null）
+ * @param power    ランクの強さ（定義はコモンの 1）
  */
 public record ArtSpell(Shape shape, double range, double radius, float damage, float heal, int duration, int count,
                        int burn, double push, double lift, List<Status> statuses, Summon summon,
-                       List<Status> allies) {
+                       List<Status> allies, float power) {
     public enum Shape {
         /** 自分に効果 */
         SELF,
@@ -46,6 +47,10 @@ public record ArtSpell(Shape shape, double range, double radius, float damage, f
         CLUSTER,
         /** 狙った地点の上にブラックホールを作る（entity/BlackHoleEntity が動かす） */
         BLACK_HOLE,
+        /** 狙った地点に重圧のエリアを残し、中の敵を地面に押さえつけて動けなくする（ダメージは展開時の1回） */
+        PRESS,
+        /** 狙った地点へ空から隕石を落とす（entity/MeteorEntity が動かす） */
+        METEOR,
         /** 召喚 */
         SUMMON,
         /** 自分を中心に属性の領域を展開する（1人1つ、張り直すと前の領域は消える） */
@@ -68,6 +73,14 @@ public record ArtSpell(Shape shape, double range, double radius, float damage, f
     /** 爆裂領域が一度に起こす爆発の数と、爆発1つの半径 */
     public static final int FIELD_BLASTS = 2;
     public static final double FIELD_BLAST_RADIUS = 2.5;
+
+    /** ランクの強さを反映する：ダメージ・回復量・付ける効果の時間 */
+    public ArtSpell scaled(SpellRank rank) {
+        List<Status> longer = statuses.stream()
+                .map(s -> new Status(s.effect(), rank.scaleTicks(s.ticks()), s.amplifier())).toList();
+        return new ArtSpell(shape, range, radius, rank.scale(damage), rank.scale(heal), duration, count, burn, push, lift,
+                longer, summon, allies, rank.power());
+    }
 
     static Builder of(Shape shape) {
         return new Builder(shape);
@@ -101,7 +114,7 @@ public record ArtSpell(Shape shape, double range, double radius, float damage, f
 
         ArtSpell build() {
             return new ArtSpell(shape, range, radius, damage, heal, duration, count, burn, push, lift,
-                    List.copyOf(statuses), summon, List.copyOf(allies));
+                    List.copyOf(statuses), summon, List.copyOf(allies), 1F);
         }
     }
 }

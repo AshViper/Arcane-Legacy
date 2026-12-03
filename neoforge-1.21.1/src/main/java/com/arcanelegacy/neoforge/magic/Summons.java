@@ -1,5 +1,6 @@
 package com.arcanelegacy.neoforge.magic;
 
+import com.arcanelegacy.fx.ArtFx;
 import com.arcanelegacy.fx.SpellFx;
 import com.arcanelegacy.spell.ArtSpell;
 import com.arcanelegacy.spell.Element;
@@ -38,6 +39,7 @@ import java.util.List;
 public final class Summons {
     private static final String OWNER_KEY = "arcanelegacy.summonOwner";
     private static final String UNTIL_KEY = "arcanelegacy.summonUntil";
+    private static final String POWER_KEY = "arcanelegacy.summonPower";
     private static final double SEARCH = 16.0;
 
     private Summons() {}
@@ -56,6 +58,7 @@ public final class Summons {
             mob.moveTo(player.getX() + Math.cos(a) * 1.5, player.getY(), player.getZ() + Math.sin(a) * 1.5, player.getYRot(), 0);
             if (!level.noCollision(mob)) mob.moveTo(player.getX(), player.getY(), player.getZ(), player.getYRot(), 0);
             mob.getPersistentData().putUUID(OWNER_KEY, player.getUUID());
+            mob.getPersistentData().putFloat(POWER_KEY, art.power());
             mob.getPersistentData().putLong(UNTIL_KEY, level.getGameTime() + art.duration());
             // 標的はこちらで決めるので、バニラの標的選びは外す
             mob.targetSelector.removeAllGoals(goal -> true);
@@ -68,7 +71,7 @@ public final class Summons {
             for (EquipmentSlot slot : EquipmentSlot.values()) mob.setDropChance(slot, 0F);
             mob.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, art.duration(), 0, false, false));
             level.addFreshEntity(mob);
-            SpellFx.artAura(Fx.server(level), Element.DARK, mob.getX(), mob.getY(), mob.getZ(), mob.getBbHeight());
+            ArtFx.summon(Fx.server(level), mob.getX(), mob.getY(), mob.getZ(), mob.getBbWidth(), mob.getBbHeight());
         }
         List<Mob> mine = new ArrayList<>();
         for (Entity e : level.getAllEntities()) {
@@ -94,7 +97,7 @@ public final class Summons {
     }
 
     private static void vanish(ServerLevel level, Mob mob) {
-        SpellFx.artAura(Fx.server(level), Element.DARK, mob.getX(), mob.getY(), mob.getZ(), mob.getBbHeight());
+        ArtFx.vanish(Fx.server(level), mob.getX(), mob.getY(), mob.getZ(), mob.getBbWidth(), mob.getBbHeight());
         mob.discard();
     }
 
@@ -148,6 +151,11 @@ public final class Summons {
         if (attacker instanceof Player p && isSummonOf(p, victim)
                 || victim instanceof Player owner && attacker != null && isSummonOf(owner, attacker)) {
             event.setCanceled(true);
+            return;
+        }
+        // 召喚獣の与えるダメージにランクの強さを掛ける
+        if (attacker != null && isSummon(attacker)) {
+            event.setAmount(event.getAmount() * attacker.getPersistentData().getFloat(POWER_KEY));
         }
     }
 

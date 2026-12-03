@@ -38,7 +38,8 @@ public class SpellBookMenu extends AbstractContainerMenu {
         if (!player.level().isClientSide) {
             List<Spell> spells = SpellBookItem.getSpells(book());
             for (int i = 0; i < spells.size() && i < SPELL_SLOTS; i++) {
-                spellContainer.setItem(i, ModItems.scrollFor(spells.get(i)));
+                spellContainer.setItem(i, SpellScrollItem.withRank(ModItems.scrollFor(spells.get(i)),
+                        SpellBookItem.getRank(book(), spells.get(i))));
             }
             // 初期配置が終わってから監視を始める
             spellContainer.addListener(c -> save());
@@ -82,7 +83,10 @@ public class SpellBookMenu extends AbstractContainerMenu {
 
         List<Spell> after = new ArrayList<>();
         for (int i = 0; i < SPELL_SLOTS; i++) {
-            if (spellContainer.getItem(i).getItem() instanceof SpellScrollItem scroll) after.add(scroll.getSpell());
+            if (spellContainer.getItem(i).getItem() instanceof SpellScrollItem scroll) {
+                after.add(scroll.getSpell());
+                SpellBookItem.setRank(book, scroll.getSpell(), SpellScrollItem.getRank(spellContainer.getItem(i)));
+            }
         }
         SpellBookItem.setSpells(book, after);
         SpellBookItem.setSelected(book, Math.max(0, after.indexOf(selected)));
