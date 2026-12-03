@@ -44,6 +44,8 @@ public record ArtSpell(Shape shape, double range, double radius, float damage, f
         MINE,
         /** 狙った地点のまわりで次々に爆発 */
         CLUSTER,
+        /** 狙った地点の上にブラックホールを作る（entity/BlackHoleEntity が動かす） */
+        BLACK_HOLE,
         /** 召喚 */
         SUMMON,
         /** 自分を中心に属性の領域を展開する（1人1つ、張り直すと前の領域は消える） */

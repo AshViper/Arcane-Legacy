@@ -144,9 +144,9 @@ public final class Spells {
     /** 重力を反転させて打ち上げ、落下させる */
     public static final Spell GRAVITY_FLIP = art("gravity_flip", Element.GRAVITY, 30, 100, 0x7A90FF, 20,
             ArtSpell.of(ArtSpell.Shape.STRIKE).range(24).radius(4).damage(2).lift(1.2).build());
-    /** 敵を引きずり込む黒い穴 */
+    /** 引力で敵を渦に巻き込み、潮汐力で引き裂き、最後に蒸発してはじける */
     public static final Spell BLACK_HOLE = art("black_hole", Element.GRAVITY, 55, 300, 0x2A30A0, 35,
-            ArtSpell.of(ArtSpell.Shape.ZONE_AIM).range(28).radius(6).damage(3).duration(100).push(-0.45).build());
+            ArtSpell.of(ArtSpell.Shape.BLACK_HOLE).range(28).radius(8).damage(3).duration(140).build());
     /** 前方の相手を斥力ではね飛ばす */
     public static final Spell REPULSION = art("repulsion", Element.GRAVITY, 25, 60, 0x90E0FF, 10,
             ArtSpell.of(ArtSpell.Shape.CONE).range(7).damage(4).push(1.8).lift(0.35).build());

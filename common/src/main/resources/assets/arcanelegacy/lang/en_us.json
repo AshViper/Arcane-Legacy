@@ -224,7 +224,7 @@
   "tooltip.arcanelegacy.desc.gravity_flip": "Hurls foes at the target high into the air so they fall",
   "item.arcanelegacy.black_hole_scroll": "Scroll of Black Hole",
   "spell.arcanelegacy.black_hole": "Black Hole",
-  "tooltip.arcanelegacy.desc.black_hole": "Opens a void that drags foes in and keeps damaging them",
+  "tooltip.arcanelegacy.desc.black_hole": "Creates a black hole: gravity and tidal forces grow near the core, then it evaporates in a burst",
   "item.arcanelegacy.repulsion_scroll": "Scroll of Repulsion",
   "spell.arcanelegacy.repulsion": "Repulsion",
   "tooltip.arcanelegacy.desc.repulsion": "Blasts foes in front of you away",

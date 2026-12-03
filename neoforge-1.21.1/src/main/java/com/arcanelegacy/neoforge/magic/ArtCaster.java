@@ -1,7 +1,9 @@
 package com.arcanelegacy.neoforge.magic;
 
 import com.arcanelegacy.fx.SpellFx;
+import com.arcanelegacy.neoforge.entity.BlackHoleEntity;
 import com.arcanelegacy.spell.ArtSpell;
+import com.arcanelegacy.spell.BlackHoleRules;
 import com.arcanelegacy.spell.Element;
 import com.arcanelegacy.spell.Spell;
 import com.arcanelegacy.spell.TimeRules;
@@ -110,6 +112,7 @@ public final class ArtCaster {
             case ZONE_SELF -> addZone(player, new Zone(level, art, element, player.position(), now, now + art.duration()));
             case ZONE_AIM, MINE -> addZone(player, new Zone(level, art, element, at, now, now + art.duration()));
             case CLUSTER -> addZone(player, new Zone(level, art, element, at, now, now + art.count() * 5L));
+            case BLACK_HOLE -> BlackHoleEntity.spawn(level, player, spell, art, at.add(0, BlackHoleRules.HEIGHT, 0));
             case SUMMON -> Summons.summon(level, player, art);
             case FIELD -> {
                 List<Zone> zones = ZONES.get(player.getUUID());
@@ -282,7 +285,7 @@ public final class ArtCaster {
                 e -> isTarget(player, e) && e.getBoundingBox().getCenter().distanceToSqr(at) <= (r + 1) * (r + 1));
     }
 
-    private static boolean isTarget(Player player, LivingEntity e) {
+    public static boolean isTarget(Player player, LivingEntity e) {
         return e != player && e.isAlive() && !e.isSpectator() && !Summons.isAlly(player, e);
     }
 

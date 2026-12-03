@@ -224,7 +224,7 @@
   "tooltip.arcanelegacy.desc.gravity_flip": "狙った地点の敵を高く打ち上げて落下させる",
   "item.arcanelegacy.black_hole_scroll": "ブラックホールの巻物",
   "spell.arcanelegacy.black_hole": "ブラックホール",
-  "tooltip.arcanelegacy.desc.black_hole": "狙った地点に敵を引きずり込む黒い穴を生み、ダメージを与え続ける",
+  "tooltip.arcanelegacy.desc.black_hole": "狙った地点の上にブラックホールを生む。近いほど強い引力と潮汐力で敵を渦に巻き込み、最後は蒸発してはじける",
   "item.arcanelegacy.repulsion_scroll": "斥力波の巻物",
   "spell.arcanelegacy.repulsion": "斥力波",
   "tooltip.arcanelegacy.desc.repulsion": "前方の敵を強い斥力ではね飛ばす",

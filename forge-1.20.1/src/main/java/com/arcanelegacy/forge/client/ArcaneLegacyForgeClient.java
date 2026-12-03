@@ -45,6 +45,7 @@ public final class ArcaneLegacyForgeClient {
         event.registerEntityRenderer(ModEntities.MAGIC_CIRCLE.get(), MagicCircleRenderer::new);
         event.registerEntityRenderer(ModEntities.ARCANE_FIREBALL.get(), ArcaneFireballRenderer::new);
         event.registerEntityRenderer(ModEntities.AQUA_BOLT.get(), AquaBoltRenderer::new);
+        event.registerEntityRenderer(ModEntities.BLACK_HOLE.get(), BlackHoleRenderer::new);
     }
 
     private static void registerParticles(RegisterParticleProvidersEvent event) {

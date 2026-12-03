@@ -1,6 +1,7 @@
 package com.arcanelegacy.fx;
 
 import com.arcanelegacy.spell.AquaVeilRules;
+import com.arcanelegacy.spell.BlackHoleRules;
 import com.arcanelegacy.spell.Element;
 import com.arcanelegacy.spell.ProminenceRules;
 
@@ -525,6 +526,41 @@ public final class SpellFx {
         placed(out, e, SIGIL, bx, by + 0.04, bz, 1.6, 24);
         placed(out, e, SHOCKWAVE, bx, by + 0.05, bz, 2.4, 14);
         spiral(out, e, MOTE, bx, by, bz, h * 1.2, 3, 12, 0.9, 0.5, -2.0, -0.04);
+    }
+
+    // ---------------------------------------------------------------- ブラックホール
+
+    /** 続く間（毎 tick）: 地面の物質が渦を巻いて吸い上げられる。(x, y, z) は中心、floor は地面の高さ */
+    public static void blackHole(FxOut out, long age, int duration, double x, double y, double z, double floor, double r) {
+        Element e = Element.GRAVITY;
+        if (age == 1) {
+            placed(out, e, SHOCKWAVE, x, floor + 0.05, z, r, 16);
+            spray(out, e, TWINKLE, x, y, z, 24, 0.2, 0.45, 0);
+        }
+        if (duration - age <= BlackHoleRules.COLLAPSE_TICKS) return;
+        if (age % 20 == 10) placed(out, e, SHOCKWAVE, x, floor + 0.05, z, r * 0.7, 14);
+        for (int i = 0; i < 4; i++) {
+            double a = RND.nextDouble() * Math.PI * 2, d = r * (0.5 + RND.nextDouble() * 0.5);
+            double c = Math.cos(a), s = Math.sin(a), py = floor + 0.2 + RND.nextDouble() * 0.6;
+            // 回り込みながら中心へ
+            out.emit(e, i < 2 ? STREAK : WISP, x + c * d, py, z + s * d,
+                    -c * d * 0.07 - s * 0.22, (y - py) * 0.07, -s * d * 0.07 + c * 0.22);
+        }
+        double a = RND.nextDouble() * Math.PI * 2, d = BlackHoleRules.DISK_OUTER;
+        out.emit(e, TWINKLE, x + Math.cos(a) * d, y + rnd(0.5), z + Math.sin(a) * d,
+                -Math.cos(a) * 0.25 - Math.sin(a) * 0.2, 0, -Math.sin(a) * 0.25 + Math.cos(a) * 0.2);
+    }
+
+    /** 蒸発して消える瞬間: 白い閃光と、水平に広がる衝撃波 */
+    public static void blackHoleBurst(FxOut out, double x, double y, double z, double floor) {
+        Element e = Element.GRAVITY;
+        double r = BlackHoleRules.BURST_RADIUS;
+        placed(out, e, CORE, x, y, z, 2.6, 10);
+        placed(out, e, BURST, x, y, z, r * 0.9, 14);
+        placed(out, e, SHOCKWAVE, x, y, z, r * 1.4, 18);
+        placed(out, e, SHOCKWAVE, x, floor + 0.05, z, r, 16);
+        ring(out, e, STREAK, x, y, z, 0.3, 36, 0.6, 0);
+        spray(out, e, TWINKLE, x, y, z, 60, 0.3, 0.7, 0);
     }
 
     // ---------------------------------------------------------------- 展開型の領域

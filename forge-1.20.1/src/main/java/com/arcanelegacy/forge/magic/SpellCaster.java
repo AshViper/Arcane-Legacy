@@ -170,7 +170,7 @@ public final class SpellCaster {
             ArtSpell art = Spells.art(spell);
             ArtSpell.Shape shape = art.shape();
             boolean aimed = shape == ArtSpell.Shape.STRIKE || shape == ArtSpell.Shape.CHAIN || shape == ArtSpell.Shape.ZONE_AIM
-                    || shape == ArtSpell.Shape.MINE || shape == ArtSpell.Shape.CLUSTER;
+                    || shape == ArtSpell.Shape.MINE || shape == ArtSpell.Shape.CLUSTER || shape == ArtSpell.Shape.BLACK_HOLE;
             if (aimed) {
                 // 視線の先の相手か、ブロックの位置を狙う（連鎖は相手が必要）。狙えなければ発動しない
                 LivingEntity target = findTarget(level, player, art.range());
