@@ -32,6 +32,7 @@ public final class ArcaneLegacyNeoForge {
         NeoForge.EVENT_BUS.register(AuraHandler.class);
         NeoForge.EVENT_BUS.register(com.arcanelegacy.neoforge.magic.Summons.class);
         NeoForge.EVENT_BUS.register(CooldownHandler.class);
+        NeoForge.EVENT_BUS.register(com.arcanelegacy.neoforge.magic.TimeHandler.class);
         NeoForge.EVENT_BUS.register(com.arcanelegacy.neoforge.magic.ExplosionSequence.class);
         modBus.addListener(ModNetwork::register);
     }

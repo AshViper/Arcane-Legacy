@@ -122,6 +122,71 @@ public final class Spells {
     public static final Spell TORNADO = art("tornado", Element.WIND, 50, 240, 0x80D8C0, 30,
             ArtSpell.of(ArtSpell.Shape.ZONE_AIM).radius(5).damage(2).duration(100).push(-0.25).lift(0.45).build());
 
+    // ---- 時間
+    /** 周囲の時間を止める（専用の処理、数値は TimeRules） */
+    public static final Spell TIME_STOP = register(new Spell(ArcaneLegacy.MOD_ID + ":time_stop", "time_stop", Element.TIME, 70, 600, 0xFF6EC0, 40));
+    /** 数秒前の位置と体力に戻る（専用の処理、数値は TimeRules） */
+    public static final Spell TIME_REWIND = register(new Spell(ArcaneLegacy.MOD_ID + ":time_rewind", "time_rewind", Element.TIME, 45, 400, 0xFF90D0, 20));
+    /** 自分の時間を早める */
+    public static final Spell CLOCK_UP = art("clock_up", Element.TIME, 35, 400, 0xFFA8E0, 15,
+            ArtSpell.of(ArtSpell.Shape.SELF).status(ArtSpell.Effect.SPEED, 300, 2).status(ArtSpell.Effect.HASTE, 300, 2).build());
+    /** 時の流れが淀む陣を張る */
+    public static final Spell STASIS_FIELD = art("stasis_field", Element.TIME, 40, 240, 0xC050A0, 25,
+            ArtSpell.of(ArtSpell.Shape.ZONE_AIM).range(24).radius(5).damage(1).duration(160).status(ArtSpell.Effect.SLOW, 30, 4).build());
+    /** 相手の時間を一気に進めて朽ちさせる */
+    public static final Spell TIME_DECAY = art("time_decay", Element.TIME, 35, 120, 0xD04890, 25,
+            ArtSpell.of(ArtSpell.Shape.STRIKE).range(24).radius(1.5).damage(10).status(ArtSpell.Effect.WEAKNESS, 200, 1).status(ArtSpell.Effect.SLOW, 200, 1).build());
+
+    // ---- 重力
+    /** 狙った地点を重圧で押し潰し、空中の相手は叩き落とす */
+    public static final Spell GRAVITY_PRESS = art("gravity_press", Element.GRAVITY, 30, 60, 0x5A6CFF, 20,
+            ArtSpell.of(ArtSpell.Shape.STRIKE).range(24).radius(3).damage(8).lift(-1.2).status(ArtSpell.Effect.SLOW, 80, 3).build());
+    /** 重力を反転させて打ち上げ、落下させる */
+    public static final Spell GRAVITY_FLIP = art("gravity_flip", Element.GRAVITY, 30, 100, 0x7A90FF, 20,
+            ArtSpell.of(ArtSpell.Shape.STRIKE).range(24).radius(4).damage(2).lift(1.2).build());
+    /** 敵を引きずり込む黒い穴 */
+    public static final Spell BLACK_HOLE = art("black_hole", Element.GRAVITY, 55, 300, 0x2A30A0, 35,
+            ArtSpell.of(ArtSpell.Shape.ZONE_AIM).range(28).radius(6).damage(3).duration(100).push(-0.45).build());
+    /** 前方の相手を斥力ではね飛ばす */
+    public static final Spell REPULSION = art("repulsion", Element.GRAVITY, 25, 60, 0x90E0FF, 10,
+            ArtSpell.of(ArtSpell.Shape.CONE).range(7).damage(4).push(1.8).lift(0.35).build());
+    /** 自分の重さを軽くする */
+    public static final Spell WEIGHTLESS = art("weightless", Element.GRAVITY, 25, 300, 0xB0C8FF, 15,
+            ArtSpell.of(ArtSpell.Shape.SELF).status(ArtSpell.Effect.JUMP, 400, 3).status(ArtSpell.Effect.SLOW_FALLING, 400, 0).status(ArtSpell.Effect.SPEED, 400, 0).build());
+
+    // ---- 展開型の領域（属性ごとに1つ）
+    /** 焦熱領域 */
+    public static final Spell INFERNO_DOMAIN = art("inferno_domain", Element.FIRE, 70, 900, 0xFF5010, 50,
+            ArtSpell.of(ArtSpell.Shape.FIELD).radius(9).duration(200).damage(3).burn(3).ally(ArtSpell.Effect.RESISTANCE, 0).build());
+    /** 蒼海領域 */
+    public static final Spell TIDAL_DOMAIN = art("tidal_domain", Element.WATER, 70, 900, 0x2A90FF, 50,
+            ArtSpell.of(ArtSpell.Shape.FIELD).radius(9).duration(200).damage(1).heal(1).push(0.35).status(ArtSpell.Effect.SLOW, 30, 1).ally(ArtSpell.Effect.REGEN, 0).build());
+    /** 雷霆領域 */
+    public static final Spell STORM_DOMAIN = art("storm_domain", Element.LIGHTNING, 70, 900, 0xFFE830, 50,
+            ArtSpell.of(ArtSpell.Shape.FIELD).radius(9).duration(200).damage(3).ally(ArtSpell.Effect.SPEED, 1).ally(ArtSpell.Effect.HASTE, 1).build());
+    /** 樹海領域 */
+    public static final Spell FOREST_DOMAIN = art("forest_domain", Element.NATURE, 70, 900, 0x3AC030, 50,
+            ArtSpell.of(ArtSpell.Shape.FIELD).radius(9).duration(200).damage(1).status(ArtSpell.Effect.SLOW, 30, 4).status(ArtSpell.Effect.POISON, 50, 1).ally(ArtSpell.Effect.REGEN, 1).build());
+    /** 聖光領域 */
+    public static final Spell HOLY_DOMAIN = art("holy_domain", Element.LIGHT, 70, 900, 0xFFF3B0, 50,
+            ArtSpell.of(ArtSpell.Shape.FIELD).radius(9).duration(200).damage(3).heal(1).ally(ArtSpell.Effect.RESISTANCE, 1).build());
+    /** 常闇領域 */
+    public static final Spell SHADOW_DOMAIN = art("shadow_domain", Element.DARK, 70, 900, 0x6A18C0, 50,
+            ArtSpell.of(ArtSpell.Shape.FIELD).radius(9).duration(200).damage(2).status(ArtSpell.Effect.BLINDNESS, 40, 0).status(ArtSpell.Effect.WEAKNESS, 40, 1).status(ArtSpell.Effect.WITHER, 40, 0).build());
+    /** 爆裂領域 */
+    public static final Spell DETONATION_DOMAIN = art("detonation_domain", Element.EXPLOSION, 70, 900, 0xFF8010, 50,
+            ArtSpell.of(ArtSpell.Shape.FIELD).radius(9).duration(200).damage(6).push(0.4).lift(0.3).ally(ArtSpell.Effect.RESISTANCE, 0).build());
+    /** 颶風領域 */
+    public static final Spell TEMPEST_DOMAIN = art("tempest_domain", Element.WIND, 70, 900, 0x80E8C8, 50,
+            ArtSpell.of(ArtSpell.Shape.FIELD).radius(9).duration(200).damage(2).push(-0.3).lift(0.25).ally(ArtSpell.Effect.SPEED, 1).ally(ArtSpell.Effect.JUMP, 1).ally(ArtSpell.Effect.SLOW_FALLING, 0).build());
+    /** 刻界領域 */
+    public static final Spell CHRONO_DOMAIN = art("chrono_domain", Element.TIME, 70, 900, 0xFF70C0, 50,
+            ArtSpell.of(ArtSpell.Shape.FIELD).radius(9).duration(200).damage(1).status(ArtSpell.Effect.SLOW, 30, 2).ally(ArtSpell.Effect.SPEED, 2).ally(ArtSpell.Effect.HASTE, 2).build());
+
+    /** 超重領域 */
+    public static final Spell GRAVITY_DOMAIN = art("gravity_domain", Element.GRAVITY, 70, 900, 0x5060E0, 50,
+            ArtSpell.of(ArtSpell.Shape.FIELD).radius(9).duration(200).damage(2).push(-0.15).lift(-0.8).status(ArtSpell.Effect.SLOW, 30, 3).ally(ArtSpell.Effect.JUMP, 2).ally(ArtSpell.Effect.SLOW_FALLING, 0).build());
+
     private Spells() {}
 
     private static Spell register(Spell spell) {

@@ -160,6 +160,12 @@ public final class SpellCaster {
             Vec3 pos = player.position().add(0, 0.05, 0);
             release = circle -> releaseTailwind(level, player);
             openCircle(level, spell, player, followEntity(player), pos, player.getYRot(), 90F, withCooldown(player, spell, release));
+        } else if (spell == Spells.TIME_STOP || spell == Spells.TIME_REWIND) {
+            Vec3 pos = player.position().add(0, 0.05, 0);
+            release = spell == Spells.TIME_STOP
+                    ? circle -> TimeHandler.stop(level, player)
+                    : circle -> TimeHandler.rewind(level, player);
+            openCircle(level, spell, player, followEntity(player), pos, player.getYRot(), 90F, withCooldown(player, spell, release));
         } else if (Spells.art(spell) != null) {
             ArtSpell art = Spells.art(spell);
             ArtSpell.Shape shape = art.shape();

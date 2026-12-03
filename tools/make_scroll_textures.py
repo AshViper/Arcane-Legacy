@@ -43,6 +43,14 @@ ELEMENTS = {
         'body_hue': 170, 'body_sat': 0.8, 'ribbon_hue': 195, 'ribbon_val': 1.5,
         'rune': {'y': (240, 255, 250), 'o': (170, 240, 220), 'r': (90, 200, 180), 'd': (30, 110, 110)},
     },
+    'time': {
+        'body_hue': 325, 'body_sat': 1.3, 'ribbon_hue': 45, 'ribbon_val': 1.5,
+        'rune': {'y': (255, 230, 245), 'o': (255, 140, 205), 'r': (205, 70, 150), 'd': (110, 25, 80)},
+    },
+    'gravity': {
+        'body_hue': 232, 'body_sat': 1.5, 'ribbon_hue': 190, 'ribbon_val': 1.4,
+        'rune': {'y': (220, 245, 255), 'o': (130, 160, 255), 'r': (70, 80, 200), 'd': (20, 20, 80)},
+    },
     'dark': {
         'body_hue': 270, 'body_sat': 0.8, 'ribbon_hue': 300, 'ribbon_val': 0.8,
         'rune': {'y': (220, 160, 255), 'o': (160, 80, 230), 'r': (100, 30, 160), 'd': (40, 10, 70)},
@@ -132,6 +140,11 @@ SPELLS = {
     'bark_skin_scroll': ('nature', ['ooooooo', 'orororo', 'orororo', 'oryroro', '.rorro.', '..rrr..', '...d...']),
     'shadow_wolves_scroll': ('dark', ['r.....r', 'oo...oo', 'ooooooo', 'oyoooyo', '.ooooo.', '..odo..', '...d...']),
     'bone_soldier_scroll': ('dark', ['.ooooo.', 'ooooooo', 'oyyoyyo', 'oyyoyyo', '.oodoo.', '.ooooo.', '.o.o.o.']),
+    'time_stop_scroll': ('time', ['yyyyyyy', '.ooooo.', '..ooo..', '...y...', '..ror..', '.rrrrr.', 'yyyyyyy']),
+    'time_rewind_scroll': ('time', ['..ooo..', '.o...o.', 'o..y..o', 'y..yy.o', 'yyy...o', 'y....o.', '..ooo..']),
+    'clock_up_scroll': ('time', ['.......', 'o..y...', 'oo.yy..', 'ooryyy.', 'oo.yy..', 'o..y...', '.......']),
+    'stasis_field_scroll': ('time', ['..ooo..', '.o.y.o.', 'o..y..o', 'o..yyyo', 'o.....o', '.o...o.', 'ddooodd']),
+    'time_decay_scroll': ('time', ['ooooooo', '.oyyyo.', '..oyo..', '...o...', '..r.r..', '.r.y.r.', 'rrr.rrr']),
     'wraith_swarm_scroll': ('dark', ['..ooo..', '.oyoyo.', '.ooooo.', 'ro.o.or', 'r.ooo.r', '...r...', '..r....']),
     'shadow_colossus_scroll': ('dark', ['..ooo..', '..yoy..', 'ooooooo', 'o.ooo.o', 'o.ooo.o', 'r.o.o.r', '.rr.rr.']),
     'spark_bomb_scroll': ('explosion', ['.......', '..y.y..', '.oyyyo.', '..yyy..', '.oyyyo.', '..y.y..', '.......']),
@@ -140,6 +153,22 @@ SPELLS = {
     'air_dash_scroll': ('wind', ['.......', 'rr..y..', '....yy.', 'ooooyyy', '....yy.', 'rr..y..', '.......']),
     'wind_blade_scroll': ('wind', ['....oo.', '..ooy..', '.oyy...', '.oy....', '.oyy...', '..ooy..', '....oo.']),
     'tornado_scroll': ('wind', ['yyyyyyy', '.ooooo.', '.yyyyy.', '..ooo..', '..yyy..', '...o...', '...r...']),
+    # 展開型の領域は共通のドーム型の印（属性は色で区別）
+    'inferno_domain_scroll': ('fire', ['..ooo..', '.o...o.', 'o..y..o', 'o.yyy.o', 'oooyooo', '.......', 'rrrrrrr']),
+    'tidal_domain_scroll': ('water', ['..ooo..', '.o...o.', 'o..y..o', 'o.yyy.o', 'oooyooo', '.......', 'rrrrrrr']),
+    'storm_domain_scroll': ('lightning', ['..ooo..', '.o...o.', 'o..y..o', 'o.yyy.o', 'oooyooo', '.......', 'rrrrrrr']),
+    'forest_domain_scroll': ('nature', ['..ooo..', '.o...o.', 'o..y..o', 'o.yyy.o', 'oooyooo', '.......', 'rrrrrrr']),
+    'holy_domain_scroll': ('light', ['..ooo..', '.o...o.', 'o..y..o', 'o.yyy.o', 'oooyooo', '.......', 'rrrrrrr']),
+    'shadow_domain_scroll': ('dark', ['..ooo..', '.o...o.', 'o..y..o', 'o.yyy.o', 'oooyooo', '.......', 'rrrrrrr']),
+    'detonation_domain_scroll': ('explosion', ['..ooo..', '.o...o.', 'o..y..o', 'o.yyy.o', 'oooyooo', '.......', 'rrrrrrr']),
+    'tempest_domain_scroll': ('wind', ['..ooo..', '.o...o.', 'o..y..o', 'o.yyy.o', 'oooyooo', '.......', 'rrrrrrr']),
+    'chrono_domain_scroll': ('time', ['..ooo..', '.o...o.', 'o..y..o', 'o.yyy.o', 'oooyooo', '.......', 'rrrrrrr']),
+    'gravity_press_scroll': ('gravity', ['..yyy..', '..yyy..', 'ooyyyoo', '.oyyyo.', '..oyo..', '.......', 'rrrrrrr']),
+    'gravity_flip_scroll': ('gravity', ['...y...', '..yyy..', '.y.y.y.', '...o...', '...o...', '..ror..', '..ddd..']),
+    'black_hole_scroll': ('gravity', ['..ooo..', '.o...o.', 'o.rrr.o', 'y.rdr.y', 'o.rrr.o', '.o...o.', '..ooo..']),
+    'repulsion_scroll': ('gravity', ['.o...o.', 'o..o..o', '..o.o..', '.o.y.o.', '..o.o..', 'o..o..o', '.o...o.']),
+    'weightless_scroll': ('gravity', ['....yy.', '...yyo.', '..yyo..', '.yyo...', '.yo....', 'r......', '..rrr..']),
+    'gravity_domain_scroll': ('gravity', ['..ooo..', '.o...o.', 'o..y..o', 'o.yyy.o', 'oooyooo', '.......', 'rrrrrrr']),
 }
 
 # 参照のルーンを消すときの本体色（暗い紫）

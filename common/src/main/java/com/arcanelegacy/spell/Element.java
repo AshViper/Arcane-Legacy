@@ -9,7 +9,9 @@ public enum Element {
     LIGHT("light"),
     DARK("dark"),
     EXPLOSION("explosion"),
-    WIND("wind");
+    WIND("wind"),
+    TIME("time"),
+    GRAVITY("gravity");
 
     private final String name;
 
@@ -17,9 +19,14 @@ public enum Element {
         this.name = name;
     }
 
-    /** 専用タブの見出しアイテムの ID。 */
-    public String headerId() {
-        return name + "_header";
+    /** 専用タブの見出しの翻訳キー。 */
+    public String headerKey() {
+        return "creative.arcanelegacy.header." + name;
+    }
+
+    /** 見出しの帯の絵（assets/arcanelegacy/ 以下のパス、324×36）。 */
+    public String headerPath() {
+        return "textures/gui/header/" + name + ".png";
     }
 
     public String translationKey() {

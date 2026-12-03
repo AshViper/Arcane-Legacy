@@ -3,7 +3,6 @@ package com.arcanelegacy.neoforge.registry;
 import com.arcanelegacy.ArcaneLegacy;
 import com.arcanelegacy.neoforge.item.SpellBookItem;
 import com.arcanelegacy.neoforge.item.SpellScrollItem;
-import com.arcanelegacy.spell.Element;
 import com.arcanelegacy.spell.Spell;
 import com.arcanelegacy.spell.Spells;
 import net.minecraft.world.item.Item;
@@ -71,16 +70,6 @@ public final class ModItems {
     public static final DeferredItem<Item> LIGHT_SHIELD_SCROLL = ITEMS.register("light_shield_scroll",
             () -> new SpellScrollItem(Spells.LIGHT_SHIELD, new Item.Properties().stacksTo(16)));
 
-    /** 専用タブの行頭に置く属性の見出し。 */
-    public static final java.util.Map<Element, DeferredItem<Item>> HEADERS = new java.util.EnumMap<>(Element.class);
-
-    static {
-        for (Element element : Element.values()) {
-            HEADERS.put(element, ITEMS.register(element.headerId(),
-                    () -> new Item(new Item.Properties())));
-        }
-    }
-
     public static final DeferredItem<Item> FLAME_WAVE_SCROLL = ITEMS.register("flame_wave_scroll",
             () -> new SpellScrollItem(Spells.FLAME_WAVE, new Item.Properties().stacksTo(16)));
 
@@ -146,6 +135,66 @@ public final class ModItems {
 
     public static final DeferredItem<Item> TORNADO_SCROLL = ITEMS.register("tornado_scroll",
             () -> new SpellScrollItem(Spells.TORNADO, new Item.Properties().stacksTo(16)));
+
+    public static final DeferredItem<Item> TIME_STOP_SCROLL = ITEMS.register("time_stop_scroll",
+            () -> new SpellScrollItem(Spells.TIME_STOP, new Item.Properties().stacksTo(16)));
+
+    public static final DeferredItem<Item> TIME_REWIND_SCROLL = ITEMS.register("time_rewind_scroll",
+            () -> new SpellScrollItem(Spells.TIME_REWIND, new Item.Properties().stacksTo(16)));
+
+    public static final DeferredItem<Item> CLOCK_UP_SCROLL = ITEMS.register("clock_up_scroll",
+            () -> new SpellScrollItem(Spells.CLOCK_UP, new Item.Properties().stacksTo(16)));
+
+    public static final DeferredItem<Item> STASIS_FIELD_SCROLL = ITEMS.register("stasis_field_scroll",
+            () -> new SpellScrollItem(Spells.STASIS_FIELD, new Item.Properties().stacksTo(16)));
+
+    public static final DeferredItem<Item> TIME_DECAY_SCROLL = ITEMS.register("time_decay_scroll",
+            () -> new SpellScrollItem(Spells.TIME_DECAY, new Item.Properties().stacksTo(16)));
+
+    public static final DeferredItem<Item> INFERNO_DOMAIN_SCROLL = ITEMS.register("inferno_domain_scroll",
+            () -> new SpellScrollItem(Spells.INFERNO_DOMAIN, new Item.Properties().stacksTo(16)));
+
+    public static final DeferredItem<Item> TIDAL_DOMAIN_SCROLL = ITEMS.register("tidal_domain_scroll",
+            () -> new SpellScrollItem(Spells.TIDAL_DOMAIN, new Item.Properties().stacksTo(16)));
+
+    public static final DeferredItem<Item> STORM_DOMAIN_SCROLL = ITEMS.register("storm_domain_scroll",
+            () -> new SpellScrollItem(Spells.STORM_DOMAIN, new Item.Properties().stacksTo(16)));
+
+    public static final DeferredItem<Item> FOREST_DOMAIN_SCROLL = ITEMS.register("forest_domain_scroll",
+            () -> new SpellScrollItem(Spells.FOREST_DOMAIN, new Item.Properties().stacksTo(16)));
+
+    public static final DeferredItem<Item> HOLY_DOMAIN_SCROLL = ITEMS.register("holy_domain_scroll",
+            () -> new SpellScrollItem(Spells.HOLY_DOMAIN, new Item.Properties().stacksTo(16)));
+
+    public static final DeferredItem<Item> SHADOW_DOMAIN_SCROLL = ITEMS.register("shadow_domain_scroll",
+            () -> new SpellScrollItem(Spells.SHADOW_DOMAIN, new Item.Properties().stacksTo(16)));
+
+    public static final DeferredItem<Item> DETONATION_DOMAIN_SCROLL = ITEMS.register("detonation_domain_scroll",
+            () -> new SpellScrollItem(Spells.DETONATION_DOMAIN, new Item.Properties().stacksTo(16)));
+
+    public static final DeferredItem<Item> TEMPEST_DOMAIN_SCROLL = ITEMS.register("tempest_domain_scroll",
+            () -> new SpellScrollItem(Spells.TEMPEST_DOMAIN, new Item.Properties().stacksTo(16)));
+
+    public static final DeferredItem<Item> CHRONO_DOMAIN_SCROLL = ITEMS.register("chrono_domain_scroll",
+            () -> new SpellScrollItem(Spells.CHRONO_DOMAIN, new Item.Properties().stacksTo(16)));
+
+    public static final DeferredItem<Item> GRAVITY_PRESS_SCROLL = ITEMS.register("gravity_press_scroll",
+            () -> new SpellScrollItem(Spells.GRAVITY_PRESS, new Item.Properties().stacksTo(16)));
+
+    public static final DeferredItem<Item> GRAVITY_FLIP_SCROLL = ITEMS.register("gravity_flip_scroll",
+            () -> new SpellScrollItem(Spells.GRAVITY_FLIP, new Item.Properties().stacksTo(16)));
+
+    public static final DeferredItem<Item> BLACK_HOLE_SCROLL = ITEMS.register("black_hole_scroll",
+            () -> new SpellScrollItem(Spells.BLACK_HOLE, new Item.Properties().stacksTo(16)));
+
+    public static final DeferredItem<Item> REPULSION_SCROLL = ITEMS.register("repulsion_scroll",
+            () -> new SpellScrollItem(Spells.REPULSION, new Item.Properties().stacksTo(16)));
+
+    public static final DeferredItem<Item> WEIGHTLESS_SCROLL = ITEMS.register("weightless_scroll",
+            () -> new SpellScrollItem(Spells.WEIGHTLESS, new Item.Properties().stacksTo(16)));
+
+    public static final DeferredItem<Item> GRAVITY_DOMAIN_SCROLL = ITEMS.register("gravity_domain_scroll",
+            () -> new SpellScrollItem(Spells.GRAVITY_DOMAIN, new Item.Properties().stacksTo(16)));
 
     /** そのスペルの巻物（魔導書スクリーンのマスに並べる用）。無ければ空。 */
     public static ItemStack scrollFor(Spell spell) {

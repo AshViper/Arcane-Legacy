@@ -34,6 +34,7 @@ public final class ArcaneLegacyForge {
         MinecraftForge.EVENT_BUS.register(AuraHandler.class);
         MinecraftForge.EVENT_BUS.register(com.arcanelegacy.forge.magic.Summons.class);
         MinecraftForge.EVENT_BUS.register(CooldownHandler.class);
+        MinecraftForge.EVENT_BUS.register(com.arcanelegacy.forge.magic.TimeHandler.class);
         MinecraftForge.EVENT_BUS.register(com.arcanelegacy.forge.magic.ExplosionSequence.class);
         ModNetwork.register();
     }

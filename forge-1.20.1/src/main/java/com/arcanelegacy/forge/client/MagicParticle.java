@@ -123,6 +123,12 @@ public class MagicParticle extends TextureSheetParticle {
             case EXPLOSION -> {
                 if (kind == FxSprite.MOTE || kind == FxSprite.SPARK) { gravity = 0.06F; friction = 0.9F; lifetime -= 4; }  // 爆ぜる火の粉は素早く散る
             }
+            case GRAVITY -> {
+                if (kind == FxSprite.MOTE || kind == FxSprite.SPARK) { gravity = 0.25F; friction = 0.92F; }  // 粒は重く沈む
+            }
+            case TIME -> {
+                if (kind == FxSprite.MOTE || kind == FxSprite.TWINKLE) { friction = 0.8F; lifetime += 14; }  // 時の粒はすぐ止まって漂う
+            }
             case WIND -> {
                 if (kind == FxSprite.MOTE || kind == FxSprite.SPARK) { gravity = -0.005F; friction = 0.93F; lifetime += 10; }  // 風の粒は漂う
                 if (kind == FxSprite.WISP) { gravity = 0F; friction = 0.97F; }
@@ -226,7 +232,11 @@ public class MagicParticle extends TextureSheetParticle {
     @Override
     public void render(VertexConsumer buffer, Camera camera, float partialTick) {
         if (!flat()) {
-            super.render(buffer, camera, partialTick);
+            // カメラに重なる粒子は引き伸ばされて四角い板に見えるので、近いほど薄くする
+            float full = alpha;
+            alpha *= nearFade(camera, partialTick);
+            if (alpha > 0.01F) super.render(buffer, camera, partialTick);
+            alpha = full;
             return;
         }
         // 地面のすぐ上に寝かせ、上からも下からも見えるよう両面に描く
@@ -243,6 +253,17 @@ public class MagicParticle extends TextureSheetParticle {
         int light = getLightColor(partialTick);
         for (int i = 0; i < 4; i++) vertex(buffer, x + p[i][0], y, z + p[i][1], uv[i][0], uv[i][1], light);
         for (int i = 3; i >= 0; i--) vertex(buffer, x + p[i][0], y, z + p[i][1], uv[i][0], uv[i][1], light);
+    }
+
+    /** 0（カメラの位置）〜 1（離れている）。柱は縦に長いので水平の距離で測る */
+    private float nearFade(Camera camera, float partialTick) {
+        Vec3 cam = camera.getPosition();
+        double dx = Mth.lerp(partialTick, xo, x) - cam.x();
+        double dy = kind == FxSprite.PILLAR ? 0 : Mth.lerp(partialTick, yo, y) - cam.y();
+        double dz = Mth.lerp(partialTick, zo, z) - cam.z();
+        double dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        double near = 0.4 + Math.min(2F, getQuadSize(partialTick)) * 0.8;
+        return (float) Mth.clamp((dist - near) / 1.2, 0, 1);
     }
 
     private void vertex(VertexConsumer b, float x, float y, float z, float u, float v, int light) {
