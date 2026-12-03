@@ -56,6 +56,8 @@ def main():
         icons = cut_icons(V2 / f"icons/{element}.png")
         scrolls = cut_scrolls(V2 / f"scrolls/{element}.png")
         for (name, _), icon, scroll in zip(spells, icons, scrolls):
+            if name in ('shadow_wolves', 'bone_soldier', 'wraith_swarm', 'shadow_colossus'):
+                continue  # 影の呪文に置き換えた (絵は Dungeon-Gates のもの)
             icon.save(ASSETS / f"textures/gui/spell/{name}.png")
             scroll.save(ASSETS / f"textures/item/{name}_scroll.png")
         rows.append(icons + scrolls)

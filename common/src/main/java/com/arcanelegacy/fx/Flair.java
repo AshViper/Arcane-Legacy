@@ -241,26 +241,6 @@ public final class Flair {
                 pillarRing(out, Element.NATURE, x, y, z, 1.4, 10, 2.4);
                 later(12, () -> nova(out, Element.NATURE, x, y, z, 1.6));
             }
-            case "root_bind" -> {
-                Element e = Element.NATURE;
-                pillarRing(out, e, x, y, z, 2.4, 10, 2);
-                later(10, () -> {
-                    column(out, e, x, y, z, 4, 0.6, 24);
-                    spray(out, e, SPARK, x, y + 1, z, 30, 0.25);
-                });
-            }
-            case "poison_spore" -> {
-                Element e = Element.NATURE;
-                for (int k = 0; k < 4; k++) {
-                    double a = k * TAU / 4;
-                    later(4 + k * 2, () -> {
-                        double px = x + Math.cos(a) * 2.5, pz = z + Math.sin(a) * 2.5;
-                        put(out, e, BURST, px, y + 0.8, pz, 1.4, 8);
-                        spray(out, e, CLOUD, px, y + 0.8, pz, 8, 0.1);
-                        spray(out, e, SPARK, px, y + 0.8, pz, 14, 0.25);
-                    });
-                }
-            }
             // ---- 光
             case "radiance" -> {
                 Element e = Element.LIGHT;
@@ -275,12 +255,7 @@ public final class Flair {
             }
             case "judgment" -> {
                 Element e = Element.LIGHT;
-                put(out, e, SIGIL, x, y + 13, z, 6, 30);
-                pillarRing(out, e, x, y, z, 5, 12, 8);
-                later(6, () -> {
-                    column(out, e, x, y, z, 16, 2.4, 20);
-                    nova(out, e, x, y, z, 5);
-                });
+                nova(out, e, x, y, z, 5);
                 rain(out, e, FLAME, x, y, z, 5, 7, 3, 10, 20);
             }
             case "sanctuary" -> {

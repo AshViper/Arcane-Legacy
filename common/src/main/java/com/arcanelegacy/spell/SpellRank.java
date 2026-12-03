@@ -2,7 +2,7 @@ package com.arcanelegacy.spell;
 
 /**
  * 巻物のランク（MC 非依存）。どのスペルにも全ランクがあり、高いほど強い：
- * ダメージ・回復量・効果の時間に {@link #power()} が掛かる。召喚は召喚獣の与えるダメージに掛かる。
+ * ダメージ・回復量・効果の時間に {@link #power()} が掛かる。影の召喚は影の体力・攻撃力に掛かる。
  */
 public enum SpellRank {
     COMMON(1.0F, 0xFFFFFF, null, 0),

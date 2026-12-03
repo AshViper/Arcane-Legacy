@@ -22,6 +22,25 @@ public final class MagicCircleRules {
 
     private MagicCircleRules() {}
 
+    /** 魔法の規模 1..4（消費魔力で決める）。大きいほど魔法陣が複雑になる */
+    public static int tier(int manaCost) {
+        if (manaCost >= 70) return 4;
+        if (manaCost >= 45) return 3;
+        if (manaCost >= 30) return 2;
+        return 1;
+    }
+
+    /** 規模ごとの半径。目の前に立てる陣は視界をふさがないよう控えめに広げる */
+    public static float radius(int tier, boolean ground) {
+        return RADIUS * (1F + (tier - 1) * (ground ? 0.45F : 0.12F));
+    }
+
+    /** 詠唱の進みに合わせて飾りが順に現れる。start（詠唱時間に対する割合）から現れる度合い 0..1 */
+    public static float reveal(float age, int releaseTick, float start) {
+        float t = (age - releaseTick * start) / Math.max(2F, releaseTick * 0.2F);
+        return Math.max(0F, Math.min(1F, t));
+    }
+
     /** 大きさ 0..1。展開中は ease-out で広がり、放った瞬間に少し膨らむ。 */
     public static float scale(float age, int releaseTick) {
         if (age < OPEN_TICKS) {

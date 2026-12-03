@@ -107,17 +107,17 @@ public final class ModItems {
     public static final RegistryObject<Item> BARK_SKIN_SCROLL = ITEMS.register("bark_skin_scroll",
             () -> new SpellScrollItem(Spells.BARK_SKIN, new Item.Properties().stacksTo(16)));
 
-    public static final RegistryObject<Item> SHADOW_WOLVES_SCROLL = ITEMS.register("shadow_wolves_scroll",
-            () -> new SpellScrollItem(Spells.SHADOW_WOLVES, new Item.Properties().stacksTo(16)));
+    public static final RegistryObject<Item> SHADOW_EXTRACTION_SCROLL = ITEMS.register("shadow_extraction_scroll",
+            () -> new SpellScrollItem(Spells.SHADOW_EXTRACTION, new Item.Properties().stacksTo(16)));
 
-    public static final RegistryObject<Item> BONE_SOLDIER_SCROLL = ITEMS.register("bone_soldier_scroll",
-            () -> new SpellScrollItem(Spells.BONE_SOLDIER, new Item.Properties().stacksTo(16)));
+    public static final RegistryObject<Item> SHADOW_SUMMON_SCROLL = ITEMS.register("shadow_summon_scroll",
+            () -> new SpellScrollItem(Spells.SHADOW_SUMMON, new Item.Properties().stacksTo(16)));
 
-    public static final RegistryObject<Item> WRAITH_SWARM_SCROLL = ITEMS.register("wraith_swarm_scroll",
-            () -> new SpellScrollItem(Spells.WRAITH_SWARM, new Item.Properties().stacksTo(16)));
+    public static final RegistryObject<Item> SHADOW_RECALL_SCROLL = ITEMS.register("shadow_recall_scroll",
+            () -> new SpellScrollItem(Spells.SHADOW_RECALL, new Item.Properties().stacksTo(16)));
 
-    public static final RegistryObject<Item> SHADOW_COLOSSUS_SCROLL = ITEMS.register("shadow_colossus_scroll",
-            () -> new SpellScrollItem(Spells.SHADOW_COLOSSUS, new Item.Properties().stacksTo(16)));
+    public static final RegistryObject<Item> SHADOW_EMPOWERMENT_SCROLL = ITEMS.register("shadow_empowerment_scroll",
+            () -> new SpellScrollItem(Spells.SHADOW_EMPOWERMENT, new Item.Properties().stacksTo(16)));
 
     public static final RegistryObject<Item> SPARK_BOMB_SCROLL = ITEMS.register("spark_bomb_scroll",
             () -> new SpellScrollItem(Spells.SPARK_BOMB, new Item.Properties().stacksTo(16)));

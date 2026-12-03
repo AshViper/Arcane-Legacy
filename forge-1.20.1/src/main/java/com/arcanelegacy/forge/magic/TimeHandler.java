@@ -1,5 +1,6 @@
 package com.arcanelegacy.forge.magic;
 
+import com.arcanelegacy.forge.shadow.ShadowArmy;
 import com.arcanelegacy.spell.SpellRank;
 import com.arcanelegacy.fx.ClockMesh;
 import com.arcanelegacy.fx.SpellFx;
@@ -37,7 +38,7 @@ public final class TimeHandler {
         int ticks = rank.scaleTicks(TimeRules.STOP_TICKS);
         long until = level.getGameTime() + ticks;
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, caster.getBoundingBox().inflate(r),
-                e -> !(e instanceof Player) && e.isAlive() && e.distanceToSqr(caster) <= r * r && !Summons.isAlly(caster, e))) {
+                e -> !(e instanceof Player) && e.isAlive() && e.distanceToSqr(caster) <= r * r && !ShadowArmy.isAlly(caster, e))) {
             e.getPersistentData().putLong(TimeRules.FROZEN_KEY, until);
         }
         SpellFx.timeStop(Fx.farServer(level), caster.getX(), caster.getY(), caster.getZ(), r);

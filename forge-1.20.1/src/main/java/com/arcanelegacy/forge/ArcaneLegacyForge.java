@@ -29,11 +29,12 @@ public final class ArcaneLegacyForge {
         ModMenus.MENUS.register(modBus);
         com.arcanelegacy.forge.registry.ModRecipes.SERIALIZERS.register(modBus);
         ModParticles.PARTICLES.register(modBus);
+        com.arcanelegacy.forge.shadow.ShadowParticleTypes.register(modBus);
+        com.arcanelegacy.forge.shadow.ShadowArmy.register();
         ModCreativeTabs.TABS.register(modBus);
         if (FMLEnvironment.dist.isClient()) ArcaneLegacyForgeClient.init(modBus);
         MinecraftForge.EVENT_BUS.register(ManaHandler.class);
         MinecraftForge.EVENT_BUS.register(AuraHandler.class);
-        MinecraftForge.EVENT_BUS.register(com.arcanelegacy.forge.magic.Summons.class);
         MinecraftForge.EVENT_BUS.register(com.arcanelegacy.forge.magic.FlairTicker.class);
         MinecraftForge.EVENT_BUS.register(CooldownHandler.class);
         MinecraftForge.EVENT_BUS.register(com.arcanelegacy.forge.magic.TimeHandler.class);

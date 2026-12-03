@@ -39,6 +39,10 @@ public class MagicCircleEntity extends Entity {
     private static final EntityDataAccessor<Integer> RELEASE =
             SynchedEntityData.defineId(MagicCircleEntity.class, EntityDataSerializers.INT);
 
+    /** 魔法の規模（MagicCircleRules.tier） */
+    private static final EntityDataAccessor<Integer> TIER =
+            SynchedEntityData.defineId(MagicCircleEntity.class, EntityDataSerializers.INT);
+
     /** サーバー側のみ。術者と、詠唱中の追従処理 */
     private Player caster;
     private Consumer<MagicCircleEntity> follow;
@@ -52,9 +56,11 @@ public class MagicCircleEntity extends Entity {
         super(type, level);
         this.noPhysics = true;
         this.setNoGravity(true);
+        // 大きな陣は中心が画面外でも見えるので、視錐台で消さない
+        this.noCulling = true;
     }
 
-    public static MagicCircleEntity spawn(Level level, Vec3 pos, float yRot, float xRot, int color, Element element,
+    public static MagicCircleEntity spawn(Level level, Vec3 pos, float yRot, float xRot, int color, Element element, int tier,
                                           Player caster, int castTicks, Consumer<MagicCircleEntity> follow,
                                           Consumer<MagicCircleEntity> onRelease) {
         MagicCircleEntity circle = new MagicCircleEntity(ModEntities.MAGIC_CIRCLE.get(), level);
@@ -62,6 +68,7 @@ public class MagicCircleEntity extends Entity {
         circle.entityData.set(COLOR, color);
         circle.entityData.set(ELEMENT, element.ordinal());
         circle.entityData.set(RELEASE, castTicks);
+        circle.entityData.set(TIER, tier);
         circle.caster = caster;
         circle.lastHurtTime = caster.hurtTime;
         circle.follow = follow;
@@ -74,6 +81,23 @@ public class MagicCircleEntity extends Entity {
         Element[] all = Element.values();
         int i = entityData.get(ELEMENT);
         return i >= 0 && i < all.length ? all[i] : Element.FIRE;
+    }
+
+    public int getTier() {
+        return entityData.get(TIER);
+    }
+
+    /** この術者がまだ唱えている陣か（唱え終わる直前は離しても放つ） */
+    public boolean isCastingBy(Player player) {
+        return onRelease != null && caster == player && !isRemoved() && tickCount < getReleaseTick() - 1;
+    }
+
+    /** 詠唱をやめて消える */
+    public void abort() {
+        onRelease = null;
+        if (onInterrupt != null) onInterrupt.run();
+        if (caster instanceof ServerPlayer player) ModNetwork.sendCasting(player, 0);
+        discard();
     }
 
     public void setOnInterrupt(Runnable onInterrupt) {
@@ -93,6 +117,7 @@ public class MagicCircleEntity extends Entity {
         entityData.define(COLOR, 0xFFFFFF);
         entityData.define(ELEMENT, 0);
         entityData.define(RELEASE, MagicCircleRules.OPEN_TICKS);
+        entityData.define(TIER, 1);
     }
 
     @Override
@@ -105,9 +130,7 @@ public class MagicCircleEntity extends Entity {
             boolean hurt = caster != null && caster.hurtTime > lastHurtTime;
             if (caster != null) lastHurtTime = caster.hurtTime;
             if (hurt || caster == null || !caster.isAlive() || caster.isRemoved() || caster.level() != level()) {
-                if (onInterrupt != null) onInterrupt.run();
-                if (caster instanceof ServerPlayer player) ModNetwork.sendCasting(player, 0);
-                discard();
+                abort();
                 return;
             }
             if (follow != null) follow.accept(this);

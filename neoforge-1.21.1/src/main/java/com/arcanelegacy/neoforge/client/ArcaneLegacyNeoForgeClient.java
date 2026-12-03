@@ -25,6 +25,9 @@ public final class ArcaneLegacyNeoForgeClient {
         modBus.addListener(CastingModels::apply);
         modBus.addListener(ArcaneLegacyNeoForgeClient::registerOverlays);
         modBus.addListener(ArcaneLegacyNeoForgeClient::registerScreens);
+        if (net.neoforged.fml.ModList.get().isLoaded("geckolib")) {
+            NeoForge.EVENT_BUS.addListener(ShadowGeoTint::onRenderGeo);
+        }
         NeoForge.EVENT_BUS.addListener(ModKeys::onClientTick);
         NeoForge.EVENT_BUS.addListener(TimeStopSphere::onRenderStage);
         NeoForge.EVENT_BUS.addListener(ScreenShockEffect::shakeCamera);
@@ -51,7 +54,9 @@ public final class ArcaneLegacyNeoForgeClient {
         event.registerEntityRenderer(ModEntities.AQUA_BOLT.get(), AquaBoltRenderer::new);
         event.registerEntityRenderer(ModEntities.BLACK_HOLE.get(), BlackHoleRenderer::new);
         event.registerEntityRenderer(ModEntities.CLOCK.get(), ClockRenderer::new);
+        event.registerEntityRenderer(ModEntities.NATURE.get(), NatureRenderer::new);
         event.registerEntityRenderer(ModEntities.METEOR.get(), MeteorRenderer::new);
+        event.registerEntityRenderer(ModEntities.JUDGMENT.get(), JudgmentRenderer::new);
         event.registerEntityRenderer(ModEntities.DOMAIN_CIRCLE.get(), DomainCircleRenderer::new);
     }
 

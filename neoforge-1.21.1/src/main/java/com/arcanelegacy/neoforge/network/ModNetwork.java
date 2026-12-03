@@ -7,6 +7,7 @@ import com.arcanelegacy.spell.ClientCasting;
 import com.arcanelegacy.spell.SpellCooldowns;
 import com.arcanelegacy.neoforge.item.SpellBookItem;
 import com.arcanelegacy.neoforge.magic.BookLocator;
+import com.arcanelegacy.neoforge.magic.SpellCaster;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -100,6 +101,10 @@ public final class ModNetwork {
 
     private static void handle(SpellActionPayload payload, IPayloadContext ctx) {
         if (!(ctx.player() instanceof ServerPlayer player) || player.isSpectator()) return;
+        if (payload.action() == SpellAction.CAST_CANCEL) {
+            SpellCaster.cancel(player.serverLevel(), player);
+            return;
+        }
         ItemStack book = BookLocator.find(player);
         if (book.isEmpty()) {
             player.displayClientMessage(Component.translatable("message.arcanelegacy.no_book"), true);
@@ -108,6 +113,7 @@ public final class ModNetwork {
         switch (payload.action()) {
             case CAST -> SpellBookItem.castSelected(player.serverLevel(), player, book);
             case NEXT_SPELL -> SpellBookItem.cycleSpell(player, book);
+            default -> {}
         }
     }
 

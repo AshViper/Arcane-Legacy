@@ -40,7 +40,19 @@ neoForge {
     }
 }
 
+repositories {
+    maven {
+        name = 'GeckoLib'
+        url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/'
+        content {
+            includeGroup('software.bernie.geckolib')
+        }
+    }
+}
+
 dependencies {
+    // GeckoLib は任意（コンパイルにだけ使い、配布物に入れない）
+    compileOnly "software.bernie.geckolib:geckolib-neoforge-${neo_minecraft_version}:${geckolib_neo_version}"
     compileOnly project(':common')
     runtimeOnly project(':common')
     // Curios API（必須依存）
@@ -59,6 +71,7 @@ def tomlProps = [
     neo_version_range : neo_version_range,
     minecraft_version_range: neo_minecraft_version_range,
     curios_version_range: curios_neo_version_range,
+    geckolib_version_range: geckolib_neo_version_range,
 ]
 
 tasks.named('processResources', ProcessResources) {

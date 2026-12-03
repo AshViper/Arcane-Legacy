@@ -2,6 +2,8 @@ package com.arcanelegacy.neoforge.client;
 
 import com.arcanelegacy.ArcaneLegacy;
 import com.arcanelegacy.effect.MagicCircleRules;
+import com.arcanelegacy.fx.BlackHoleMesh;
+import com.arcanelegacy.fx.CastCircleMesh;
 import com.arcanelegacy.spell.Element;
 import com.arcanelegacy.neoforge.entity.MagicCircleEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -41,10 +43,12 @@ public class MagicCircleRenderer extends EntityRenderer<MagicCircleEntity> {
         float age = entity.tickCount + partialTick;
         float alpha = MagicCircleRules.alpha(age, entity.getReleaseTick());
         if (alpha <= 0) return;
-        float size = MagicCircleRules.RADIUS * MagicCircleRules.scale(age, entity.getReleaseTick());
+        boolean ground = entity.getXRot() >= 89F;
+        int tier = entity.getTier();
+        float size = MagicCircleRules.radius(tier, ground) * MagicCircleRules.scale(age, entity.getReleaseTick());
         int el = entity.getElement().ordinal();
         // 目の前の魔法陣（一人称の自分のもの）は、先が見えるよう小さく薄くする
-        if (entityRenderDispatcher.distanceToSqr(entity) < 2.5 * 2.5) {
+        if (!ground && entityRenderDispatcher.distanceToSqr(entity) < 2.5 * 2.5) {
             alpha *= 0.4F;
             size *= 0.65F;
         }
@@ -66,6 +70,12 @@ public class MagicCircleRenderer extends EntityRenderer<MagicCircleEntity> {
         poseStack.mulPose(Axis.ZP.rotationDegrees(-spin * 1.6F));
         quad(poseStack, buffers.getBuffer(RenderType.entityTranslucent(INNER[el])), size * 0.5F, 1F, 1F, 1F, alpha);
         poseStack.popPose();
+
+        // 規模に応じた光の線画。地面の陣はローカルの -Z が上
+        VertexConsumer vc = buffers.getBuffer(RenderType.lightning());
+        org.joml.Matrix4f m = poseStack.last().pose();
+        BlackHoleMesh.Out out = (x, y, z, r, g, b, a) -> vc.addVertex(m, x, y, z).setColor(r, g, b, a);
+        CastCircleMesh.draw(out, tier, entity.getColor(), age, entity.getReleaseTick(), size, alpha, ground ? -1F : 1F);
 
         poseStack.popPose();
         super.render(entity, entityYaw, partialTick, poseStack, buffers, packedLight);

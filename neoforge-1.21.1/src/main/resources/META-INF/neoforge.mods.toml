@@ -29,3 +29,11 @@ type="required"
 versionRange="${curios_version_range}"
 ordering="NONE"
 side="BOTH"
+
+# GeckoLib があれば、その mob も影の色に染める（無くても動く）
+[[dependencies.${mod_id}]]
+modId="geckolib"
+type="optional"
+versionRange="${geckolib_version_range}"
+ordering="NONE"
+side="CLIENT"
