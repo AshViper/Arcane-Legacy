@@ -43,6 +43,11 @@ public class MagicCircleRenderer extends EntityRenderer<MagicCircleEntity> {
         if (alpha <= 0) return;
         float size = MagicCircleRules.RADIUS * MagicCircleRules.scale(age, entity.getReleaseTick());
         int el = entity.getElement().ordinal();
+        // 目の前の魔法陣（一人称の自分のもの）は、先が見えるよう小さく薄くする
+        if (entityRenderDispatcher.distanceToSqr(entity) < 2.5 * 2.5) {
+            alpha *= 0.4F;
+            size *= 0.65F;
+        }
         float spin = age * MagicCircleRules.SPIN_DEG_PER_TICK;
 
         // entityTranslucentEmissive は深度を書かないため、後から描かれる水などの半透明ブロックに上書きされて欠ける。

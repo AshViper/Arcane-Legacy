@@ -7,6 +7,8 @@
   <属性>_sheet.png  4x3、属性ごとの粒子 12 種（並びは common の FxSprite と同じ）
   circle_sheet.png  3x2、属性ごとの魔法陣（火・水・雷 / 自然・光・闇）
   circle_explosion_wind_sheet.png  2x1、爆発・風の魔法陣
+  time_circle.png   時間の魔法陣 1 つ
+  gravity_circle.png 重力の魔法陣 1 つ
 出力:
   textures/particle/<属性>_<種類>.png と particles/<属性>_<種類>.json
   textures/entity/magic_circle_<属性>.png（128px）
@@ -27,9 +29,8 @@ ENTITY = ASSETS / "textures/entity"
 PARTICLES = ASSETS / "particles"
 
 ELEMENTS = ["fire", "water", "lightning", "nature", "light", "dark"]  # 魔法陣のシート（3x2）の並びでもある
-SHEET_ELEMENTS = ELEMENTS + ["explosion", "wind"]  # 粒子のシートがある属性（explosion = 核爆発の絵）
+SHEET_ELEMENTS = ELEMENTS + ["explosion", "wind", "time", "gravity"]  # 粒子のシートがある属性（explosion = 核爆発の絵）
 EXTRA_CIRCLES = ["explosion", "wind"]  # circle_explosion_wind_sheet.png（2x1）の並び
-ICONS = ["blast", "gale", "tailwind"]  # docs/art/spell_icon_generated から 16px の HUD アイコンにする
 # FxSprite の順（シートの読み順）と出力の大きさ
 SPRITES = [
     ("core", 32), ("mote", 16), ("spark", 16), ("flame", 32),
@@ -138,6 +139,10 @@ def main():
     preview = []
     for elem in SHEET_ELEMENTS:
         imgs = glow_sheet(ART / f"{elem}_sheet.png", 4, 3, [s for _, s in SPRITES])
+        if elem == "time":
+            # 衝撃波の輪が斜めから見た楕円で描かれたので、地面に寝かせられるよう真円に伸ばす
+            ring = imgs[5]
+            imgs[5] = ring.crop(ring.getbbox()).resize(ring.size, Image.BOX)
         if elem == "dark":
             imgs[0] = solid_core(imgs[0], 0.2)
         for (name, _), img in zip(SPRITES, imgs):
@@ -156,11 +161,12 @@ def main():
     extra = glow_sheet(ART / "circle_explosion_wind_sheet.png", 2, 1, [CIRCLE_SIZE] * 2)
     for elem, img in zip(EXTRA_CIRCLES, extra):
         img.save(ENTITY / f"magic_circle_{elem}.png")
-    circles += extra  # 並びは SHEET_ELEMENTS と同じ
+    time_circle = glow_sheet(ART / "time_circle.png", 1, 1, [CIRCLE_SIZE])
+    time_circle[0].save(ENTITY / "magic_circle_time.png")
+    gravity_circle = glow_sheet(ART / "gravity_circle.png", 1, 1, [CIRCLE_SIZE])
+    gravity_circle[0].save(ENTITY / "magic_circle_gravity.png")
+    circles += extra + time_circle + gravity_circle  # 並びは SHEET_ELEMENTS と同じ
     soft_glow().save(ENTITY / "soft_glow.png")
-    for name in ICONS:
-        src = Image.open(ROOT / f"docs/art/spell_icon_generated/{name}.png").convert("RGBA")
-        src.resize((16, 16), Image.BOX).save(ASSETS / f"textures/gui/spell/{name}.png")
 
     # 確認用: 暗い灰色と空色の上に並べる（1 行 = 1 属性、右端に魔法陣）
     cell = 96

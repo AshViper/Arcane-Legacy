@@ -28,6 +28,7 @@ public final class ArcaneLegacyNeoForgeClient {
         NeoForge.EVENT_BUS.addListener(ScreenShockEffect::shakeCamera);
         NeoForge.EVENT_BUS.addListener(CastingHandRenderer::onRenderHand);
         NeoForge.EVENT_BUS.addListener(CreativeTabRows::onRender);
+        NeoForge.EVENT_BUS.addListener(CreativeTabRows::onForeground);
     }
 
     private static void registerScreens(RegisterMenuScreensEvent event) {

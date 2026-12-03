@@ -20,9 +20,8 @@ public final class ModCreativeTabs {
             .icon(() -> new ItemStack(ModItems.SPELL_BOOK.get()))
             .displayItems((params, output) -> {
                 output.accept(ModItems.SPELL_BOOK.get());
-                // 属性の順に並べる（画面上の改行は CreativeTabRows）
+                // 属性の順に並べる（画面上の改行と見出しは CreativeTabRows）
                 for (Element element : Element.values()) {
-                    output.accept(ModItems.HEADERS.get(element).get());
                     for (Spell spell : Spells.all()) {
                         if (spell.element() == element) output.accept(ModItems.scrollFor(spell));
                     }

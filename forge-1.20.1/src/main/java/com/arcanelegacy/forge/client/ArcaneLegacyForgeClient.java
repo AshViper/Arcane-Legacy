@@ -27,6 +27,7 @@ public final class ArcaneLegacyForgeClient {
         MinecraftForge.EVENT_BUS.addListener(ScreenShockEffect::shakeCamera);
         MinecraftForge.EVENT_BUS.addListener(CastingHandRenderer::onRenderHand);
         MinecraftForge.EVENT_BUS.addListener(CreativeTabRows::onRender);
+        MinecraftForge.EVENT_BUS.addListener(CreativeTabRows::onForeground);
     }
 
     private static void registerScreens(FMLClientSetupEvent event) {

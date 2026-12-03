@@ -502,15 +502,246 @@ public final class SpellFx {
         spray(out, e, CLOUD, x, y + 0.3, z, 5, 0.6, 0.05, 0.02);
     }
 
+    // ---------------------------------------------------------------- 時間
+
+    /** 時間停止: 大きな紋章と衝撃波が広がり、止まった光の粒が空間に残る */
+    public static void timeStop(FxOut out, double x, double y, double z, double r) {
+        Element e = Element.TIME;
+        placed(out, e, SIGIL, x, y + 0.04, z, r * 0.8, 60);
+        placed(out, e, SHOCKWAVE, x, y + 0.06, z, r, 16);
+        placed(out, e, BURST, x, y + 1.0, z, 2.2, 10);
+        ring(out, e, WISP, x, y + 1.0, z, 1.0, 24, r * 0.05, 0);
+        for (int i = 0; i < 60; i++) {
+            double a = RND.nextDouble() * Math.PI * 2, d = Math.sqrt(RND.nextDouble()) * r;
+            out.emit(e, TWINKLE, x + Math.cos(a) * d, y + RND.nextDouble() * 3, z + Math.sin(a) * d, 0, 0, 0);
+        }
+    }
+
+    /** 時戻し: 戻る前の場所から戻った場所へ光の筋が走り、螺旋が逆向きに降りる */
+    public static void timeRewind(FxOut out, double ax, double ay, double az, double bx, double by, double bz, double h) {
+        Element e = Element.TIME;
+        line(out, e, TWINKLE, ax, ay + h * 0.5, az, bx, by + h * 0.5, bz, 0.5);
+        placed(out, e, BURST, ax, ay + h * 0.5, az, 1.2, 8);
+        placed(out, e, SIGIL, bx, by + 0.04, bz, 1.6, 24);
+        placed(out, e, SHOCKWAVE, bx, by + 0.05, bz, 2.4, 14);
+        spiral(out, e, MOTE, bx, by, bz, h * 1.2, 3, 12, 0.9, 0.5, -2.0, -0.04);
+    }
+
+    // ---------------------------------------------------------------- 展開型の領域
+
+    /** 領域の天蓋に浮かぶ紋章の高さ */
+    private static final double FIELD_SKY = 7.0;
+    /** 消える前の、縁が中心へ閉じていく時間（tick） */
+    private static final int FIELD_CLOSING = 20;
+
+    /** 領域を張った瞬間: 足元と上空の大きな紋章（領域が消えるまで残る）、中心の光柱と広がる衝撃波 */
+    public static void fieldOpen(FxOut out, Element e, double x, double y, double z, double r, int duration) {
+        placed(out, e, SIGIL, x, y + 0.04, z, r, duration);
+        placed(out, e, SIGIL, x, y + FIELD_SKY, z, r * 0.6, duration);
+        placed(out, e, SHOCKWAVE, x, y + 0.08, z, r * 1.2, 18);
+        placed(out, e, SHOCKWAVE, x, y + FIELD_SKY, z, r, 24);
+        placed(out, e, BURST, x, y + 1.2, z, 3.0, 12);
+        column(out, e, x, y, z, FIELD_SKY, 1.4, 18);
+        ring(out, e, STREAK, x, y + 0.1, z, r, 48, 0, 0.3);
+        ring(out, e, CLOUD, x, y + 0.3, z, 1.0, 24, r * 0.05, 0);
+        spray(out, e, TWINKLE, x, y + 1.5, z, 30, 0.5, 0.5, 0.05);
+    }
+
+    /** 領域が続く間（毎 tick）: 開幕の柱の連鎖、縁と内側の回る輪、中心の脈動、属性ごとの景色、閉じる演出 */
+    public static void field(FxOut out, Element e, long age, int duration, double x, double y, double z, double r) {
+        // 開幕: 縁に沿って柱が順に立ち上がる（両側から同時に回る）
+        if (age >= 1 && age <= 12) {
+            for (int k = 0; k < 2; k++) {
+                double a = Math.PI * k + Math.PI * age / 12;
+                double px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
+                column(out, e, px, y, pz, 4.0, 0.9, 14);
+                spray(out, e, SPARK, px, y + 0.3, pz, 4, 0.2, 0.2, 0.1);
+            }
+        }
+        long left = duration - age;
+        if (left <= 1) {
+            // 最後の瞬間: 紋章がはじけて消える
+            placed(out, e, BURST, x, y + 1.2, z, 4.0, 12);
+            placed(out, e, SHOCKWAVE, x, y + 0.08, z, r * 1.3, 16);
+            spray(out, e, TWINKLE, x, y + 1.5, z, 40, 1.0, 0.7, 0.05);
+            return;
+        }
+        if (left <= FIELD_CLOSING) {
+            // 閉じる: 輪が中心へ縮む
+            if (left % 2 == 0) ring(out, e, TWINKLE, x, y + 0.4, z, r * left / FIELD_CLOSING, 24, -0.05, 0.03);
+            return;
+        }
+        if (age % 10 == 0) {
+            placed(out, e, SHOCKWAVE, x, y + 0.06, z, r, 14);
+            double phase = age * 0.01;
+            for (int i = 0; i < 8; i++) {
+                double a = phase + Math.PI * 2 * i / 8;
+                placed(out, e, PILLAR, x + Math.cos(a) * r, y + 1.4, z + Math.sin(a) * r, 1.4, 12);
+            }
+        }
+        // 中心の脈動
+        if (age % 40 == 20) {
+            column(out, e, x, y, z, FIELD_SKY, 0.9, 12);
+            placed(out, e, SHOCKWAVE, x, y + 0.1, z, r * 0.5, 14);
+        }
+        fieldElement(out, e, age, x, y, z, r);
+        if (age % 2 != 0) return;
+        // 内側で逆向きに回る 2 本の光の弧
+        for (int k = 0; k < 2; k++) {
+            double a = (k == 0 ? age : -age) * 0.09 + Math.PI * k;
+            double d = r * (k == 0 ? 0.72 : 0.45);
+            out.emit(e, TWINKLE, x + Math.cos(a) * d, y + 0.15, z + Math.sin(a) * d, 0, 0, 0);
+        }
+        for (int i = 0; i < 3; i++) {
+            double a = RND.nextDouble() * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
+            out.emit(e, WISP, x + c * r, y + 0.2 + RND.nextDouble() * 2.5, z + s * r, -s * 0.2, 0.01, c * 0.2);
+            double up = RND.nextDouble() * Math.PI / 2;
+            out.emit(e, TWINKLE, x + c * Math.cos(up) * r, y + Math.sin(up) * r, z + s * Math.cos(up) * r, 0, 0, 0);
+            double d = Math.sqrt(RND.nextDouble()) * r;
+            out.emit(e, i == 0 ? FLAME : MOTE, x + c * d, y + 0.2, z + s * d, 0, 0.07, 0);
+        }
+    }
+
+    /** 領域の中の属性ごとの景色 */
+    private static void fieldElement(FxOut out, Element e, long age, double x, double y, double z, double r) {
+        double a = RND.nextDouble() * Math.PI * 2, d = Math.sqrt(RND.nextDouble()) * r;
+        double px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d;
+        switch (e) {
+            case FIRE -> {
+                // あちこちから火柱が噴き、熱で煙と火の粉が昇る
+                if (age % 6 == 0) {
+                    column(out, e, px, y, pz, 2.5 + RND.nextDouble() * 1.5, 0.7, 10);
+                    placed(out, e, SHOCKWAVE, px, y + 0.05, pz, 1.4, 10);
+                    spray(out, e, SPARK, px, y + 0.4, pz, 6, 0.2, 0.25, 0.15);
+                }
+                if (age % 8 == 0) out.emit(e, CLOUD, px, y + 0.5, pz, 0, 0.08, 0);
+                for (int i = 0; i < 2; i++) out.emit(e, FLAME, x + rnd(r * 0.7), y + 0.1, z + rnd(r * 0.7), 0, 0.05, 0);
+            }
+            case WATER -> {
+                // 雨が降り、地面に波紋が広がり、縁を波が回る
+                for (int i = 0; i < 4; i++) out.emit(e, MOTE, x + rnd(r * 0.7), y + 4 + RND.nextDouble() * 2, z + rnd(r * 0.7), 0, -0.35, 0);
+                if (age % 4 == 0) placed(out, e, SHOCKWAVE, px, y + 0.05, pz, 1.2, 12);
+                for (int k = 0; k < 3; k++) {
+                    double w = age * 0.12 + Math.PI * 2 * k / 3;
+                    out.emit(e, FLAME, x + Math.cos(w) * r * 0.9, y + 0.3, z + Math.sin(w) * r * 0.9, -Math.sin(w) * 0.15, 0.12, Math.cos(w) * 0.15);
+                }
+                if (age % 3 == 0) out.emit(e, SPARK, px, y + 0.2, pz, 0, 0.03, 0);
+            }
+            case LIGHTNING -> {
+                // 天蓋の紋章からジグザグの雷が落ち、地面を放電が走る
+                if (age % 7 == 0) {
+                    double bx = x + rnd(r * 0.3), by = y + FIELD_SKY, bz = z + rnd(r * 0.3);
+                    for (int i = 1; i <= 4; i++) {
+                        double t = i / 4.0, jag = i < 4 ? 0.8 : 0;
+                        double nx = x + rnd(r * 0.3) * (1 - t) + (px - x) * t + rnd(jag);
+                        double ny = y + FIELD_SKY * (1 - t);
+                        double nz = z + rnd(r * 0.3) * (1 - t) + (pz - z) * t + rnd(jag);
+                        line(out, e, SPARK, bx, by, bz, nx, ny, nz, 0.6);
+                        bx = nx;
+                        by = ny;
+                        bz = nz;
+                    }
+                    placed(out, e, BURST, px, y + 0.4, pz, 1.3, 6);
+                    ring(out, e, STREAK, px, y + 0.1, pz, 0.3, 6, 0.25, 0.02);
+                }
+                if (age % 2 == 0) out.emit(e, FLAME, x + rnd(r * 0.7), y + 0.2, z + rnd(r * 0.7), 0, 0, 0);
+            }
+            case NATURE -> {
+                // 蔓の柱が生え、葉と花びらが舞い降りる
+                if (age % 8 == 0) {
+                    column(out, e, px, y, pz, 1.5 + RND.nextDouble() * 1.5, 0.6, 30);
+                    placed(out, e, SIGIL, px, y + 0.05, pz, 0.9, 30);
+                }
+                for (int i = 0; i < 2; i++) {
+                    out.emit(e, i == 0 ? MOTE : SPARK, x + rnd(r * 0.7), y + 3 + RND.nextDouble() * 2, z + rnd(r * 0.7), rnd(0.05), -0.03, rnd(0.05));
+                }
+            }
+            case LIGHT -> {
+                // 天から光の筋が差し、羽根が降り、光の粒が浮かぶ
+                if (age % 10 == 5) {
+                    column(out, e, px, y, pz, FIELD_SKY, 0.5, 20);
+                    placed(out, e, SHOCKWAVE, px, y + 0.05, pz, 1.2, 14);
+                }
+                if (age % 4 == 0) out.emit(e, FLAME, x + rnd(r * 0.7), y + 4 + RND.nextDouble() * 2, z + rnd(r * 0.7), rnd(0.03), -0.02, rnd(0.03));
+                out.emit(e, MOTE, px, y + 0.2, pz, 0, 0.05, 0);
+            }
+            case DARK -> {
+                // 影の触手が這い出し、低い霧が漂い、縁から中心へ吸い込まれる
+                if (age % 3 == 0) {
+                    out.emit(e, FLAME, px, y + 0.2, pz, 0, 0.04, 0);
+                    out.emit(e, CLOUD, x + rnd(r * 0.7), y + 0.3, z + rnd(r * 0.7), rnd(0.03), 0, rnd(0.03));
+                }
+                if (age % 12 == 0) column(out, e, px, y, pz, 3.0, 0.6, 18);
+                for (int i = 0; i < 2; i++) {
+                    double w = RND.nextDouble() * Math.PI * 2, c = Math.cos(w), s = Math.sin(w);
+                    out.emit(e, MOTE, x + c * r, y + 0.5 + RND.nextDouble() * 2, z + s * r, -c * 0.4, 0, -s * 0.4);
+                }
+            }
+            case EXPLOSION -> {
+                // 地面に起爆の紋章が明滅し、火の粉が噴き上がる
+                if (age % 5 == 0) {
+                    placed(out, e, SIGIL, px, y + 0.05, pz, 1.1, 10);
+                    spray(out, e, SPARK, px, y + 0.3, pz, 5, 0.2, 0.15, 0.2);
+                }
+                if (age % 6 == 0) out.emit(e, CLOUD, x + rnd(r * 0.7), y + 0.5, z + rnd(r * 0.7), 0, 0.06, 0);
+                out.emit(e, MOTE, x + rnd(r * 0.7), y + 0.2, z + rnd(r * 0.7), 0, 0.2, 0);
+            }
+            case WIND -> {
+                // 中心に上へ広がる竜巻、外側を風が吹き抜ける
+                for (int k = 0; k < 4; k++) {
+                    double h = ((age * 0.2 + k * FIELD_SKY / 4) % FIELD_SKY);
+                    double w = age * 0.45 + k * Math.PI / 2, tr = 0.6 + h * 0.4;
+                    out.emit(e, k % 2 == 0 ? WISP : MOTE, x + Math.cos(w) * tr, y + h, z + Math.sin(w) * tr,
+                            -Math.sin(w) * 0.2, 0.05, Math.cos(w) * 0.2);
+                }
+                if (age % 3 == 0) out.emit(e, STREAK, px, y + 0.3, pz, -Math.sin(a) * 0.5, 0.1, Math.cos(a) * 0.5);
+            }
+            case TIME -> {
+                // 足元の大時計: 12 の目盛りと、回る長針・短針。針は 1 秒ごとに刻む
+                if (age % 20 == 0) {
+                    for (int i = 0; i < 12; i++) {
+                        double w = Math.PI * 2 * i / 12;
+                        placed(out, e, CORE, x + Math.cos(w) * r * 0.85, y + 0.3, z + Math.sin(w) * r * 0.85, i % 3 == 0 ? 0.5 : 0.3, 18);
+                    }
+                    placed(out, e, SHOCKWAVE, x, y + 0.12, z, r * 0.85, 10);
+                }
+                if (age % 4 == 0) {
+                    double longHand = Math.PI * 2 * (age / 4 * 4) / 80.0, shortHand = longHand / 12 - Math.PI / 2;
+                    line(out, e, TWINKLE, x, y + 0.2, z, x + Math.cos(longHand) * r * 0.75, y + 0.2, z + Math.sin(longHand) * r * 0.75, 0.9);
+                    line(out, e, TWINKLE, x, y + 0.2, z, x + Math.cos(shortHand) * r * 0.45, y + 0.2, z + Math.sin(shortHand) * r * 0.45, 0.9);
+                }
+                if (age % 3 == 0) out.emit(e, MOTE, px, y + 0.5 + RND.nextDouble() * 3, pz, 0, 0, 0);
+            }
+            case GRAVITY -> {
+                // 中心の黒い核へ渦を巻いて吸い込まれ、上からは重圧の筋が降り注ぐ
+                if (age % 10 == 0) {
+                    placed(out, e, CORE, x, y + 2.5, z, 1.8, 14);
+                    placed(out, e, SHOCKWAVE, x, y + 2.5, z, 2.4, 12);
+                }
+                for (int k = 0; k < 3; k++) {
+                    double w = age * 0.1 + Math.PI * 2 * k / 3, tr = r * (1 - (age % 30) / 30.0);
+                    out.emit(e, WISP, x + Math.cos(w) * tr, y + 0.3, z + Math.sin(w) * tr,
+                            -Math.sin(w) * 0.15 - Math.cos(w) * 0.1, 0.02, Math.cos(w) * 0.15 - Math.sin(w) * 0.1);
+                }
+                for (int i = 0; i < 2; i++) out.emit(e, STREAK, x + rnd(r * 0.7), y + 4, z + rnd(r * 0.7), 0, -0.6, 0);
+                if (age % 8 == 0) placed(out, e, SHOCKWAVE, px, y + 0.05, pz, 1.2, 10);
+            }
+        }
+    }
+
     // ---------------------------------------------------------------- 汎用（属性の絵を使い回す）
 
     /** 地点の一撃: 閃光・衝撃波・柱 */
     public static void artStrike(FxOut out, Element e, double x, double y, double z, double r) {
-        placed(out, e, BURST, x, y + 0.8, z, r * 0.7, 9);
-        placed(out, e, SHOCKWAVE, x, y + 0.05, z, r, 12);
-        column(out, e, x, y, z, r, Math.min(1.2, r * 0.3), 10);
-        spray(out, e, SPARK, x, y + 0.5, z, (int) (r * 8), 0.3, 0.35, 0.1);
-        spray(out, e, FLAME, x, y + 0.4, z, (int) (r * 4), r * 0.3, 0.1, 0.05);
+        // 範囲の狭い魔法でも見えるよう、見た目の大きさには下限を付ける
+        double v = Math.max(r, 2.4);
+        placed(out, e, SIGIL, x, y + 0.04, z, v * 0.7, 20);
+        placed(out, e, CORE, x, y + 0.8, z, v * 0.35, 8);
+        placed(out, e, BURST, x, y + 0.8, z, v * 0.7, 11);
+        placed(out, e, SHOCKWAVE, x, y + 0.05, z, v, 14);
+        column(out, e, x, y, z, v, Math.min(1.2, v * 0.3), 14);
+        spray(out, e, SPARK, x, y + 0.5, z, (int) (v * 8), 0.3, 0.35, 0.1);
+        spray(out, e, FLAME, x, y + 0.4, z, (int) (v * 4), r * 0.3, 0.1, 0.05);
     }
 
     /** 残る陣（毎 tick） */
@@ -525,13 +756,26 @@ public final class SpellFx {
 
     /** 直線（槍・連鎖・突進） */
     public static void artBeam(FxOut out, Element e, double ax, double ay, double az, double bx, double by, double bz) {
-        line(out, e, SPARK, ax, ay, az, bx, by, bz, 0.4);
-        line(out, e, TWINKLE, ax, ay, az, bx, by, bz, 1.5);
-        placed(out, e, BURST, bx, by, bz, 0.9, 7);
+        // 一瞬で消えないよう、少し残る光の玉を芯にする
+        double dx = bx - ax, dy = by - ay, dz = bz - az;
+        int n = Math.max(1, (int) (Math.sqrt(dx * dx + dy * dy + dz * dz) / 0.45));
+        for (int i = 0; i <= n; i++) {
+            double t = i / (double) n;
+            placed(out, e, CORE, ax + dx * t, ay + dy * t, az + dz * t, 0.28, 12);
+        }
+        line(out, e, SPARK, ax, ay, az, bx, by, bz, 0.25);
+        line(out, e, TWINKLE, ax, ay, az, bx, by, bz, 0.9);
+        placed(out, e, BURST, bx, by, bz, 1.5, 10);
+        spray(out, e, SPARK, bx, by, bz, 10, 0.2, 0.25, 0.05);
     }
 
     /** 前方の扇形 */
     public static void artCone(FxOut out, Element e, double x, double y, double z, double dx, double dy, double dz, double range) {
+        // 手元の粒はカメラの近くで薄くなるので、先の方にも光を置いて届く範囲を見せる
+        for (int k = 1; k <= 3; k++) {
+            double d = range * k / 3.5;
+            placed(out, e, BURST, x + dx * d, y + dy * d, z + dz * d, 0.6 + 0.5 * k, 8 + 2 * k);
+        }
         for (int i = 0; i < 70; i++) {
             double s = range / 14.0 * (0.5 + RND.nextDouble() * 0.8);
             out.emit(e, i % 2 == 0 ? FLAME : SPARK, x, y, z, (dx + rnd(0.45)) * s, (dy + rnd(0.2)) * s, (dz + rnd(0.45)) * s);
@@ -540,8 +784,10 @@ public final class SpellFx {
 
     /** 自己強化・召喚: 体を巻く螺旋 */
     public static void artAura(FxOut out, Element e, double x, double y, double z, double h) {
-        placed(out, e, SHOCKWAVE, x, y + 0.04, z, 1.6, 12);
-        spiral(out, e, MOTE, x, y, z, h, 3, 10, 0.9, 0.5, 1.2, 0.04);
-        spray(out, e, TWINKLE, x, y + h * 0.6, z, 8, 0.4, 0.08, 0.03);
+        placed(out, e, SIGIL, x, y + 0.04, z, 1.6, 26);
+        placed(out, e, SHOCKWAVE, x, y + 0.04, z, 3.0, 16);
+        spiral(out, e, MOTE, x, y, z, h, 3, 14, 1.2, 0.8, 1.2, 0.04);
+        ring(out, e, FLAME, x, y + 0.1, z, 1.2, 12, 0.08, 0.06);
+        spray(out, e, TWINKLE, x, y + h * 0.6, z, 14, 0.8, 0.12, 0.03);
     }
 }
