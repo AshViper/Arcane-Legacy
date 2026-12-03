@@ -24,6 +24,9 @@ public final class ArcaneLegacyForgeClient {
         modBus.addListener(CastingModels::apply);
         modBus.addListener(ArcaneLegacyForgeClient::registerOverlays);
         modBus.addListener(ArcaneLegacyForgeClient::registerScreens);
+        if (net.minecraftforge.fml.ModList.get().isLoaded("geckolib")) {
+            MinecraftForge.EVENT_BUS.addListener(ShadowGeoTint::onRenderGeo);
+        }
         MinecraftForge.EVENT_BUS.addListener(ModKeys::onClientTick);
         MinecraftForge.EVENT_BUS.addListener(TimeStopSphere::onRenderStage);
         MinecraftForge.EVENT_BUS.addListener(ScreenShockEffect::shakeCamera);
@@ -49,7 +52,9 @@ public final class ArcaneLegacyForgeClient {
         event.registerEntityRenderer(ModEntities.AQUA_BOLT.get(), AquaBoltRenderer::new);
         event.registerEntityRenderer(ModEntities.BLACK_HOLE.get(), BlackHoleRenderer::new);
         event.registerEntityRenderer(ModEntities.CLOCK.get(), ClockRenderer::new);
+        event.registerEntityRenderer(ModEntities.NATURE.get(), NatureRenderer::new);
         event.registerEntityRenderer(ModEntities.METEOR.get(), MeteorRenderer::new);
+        event.registerEntityRenderer(ModEntities.JUDGMENT.get(), JudgmentRenderer::new);
         event.registerEntityRenderer(ModEntities.DOMAIN_CIRCLE.get(), DomainCircleRenderer::new);
     }
 

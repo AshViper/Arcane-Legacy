@@ -142,23 +142,6 @@ public final class ArtFx {
         Element e = spell.element();
         double[] f = frame(dx, dy, dz);
         switch (spell.name()) {
-            case "flame_wave" -> {
-                // 扇形の炎の壁が何重にもなって広がる
-                for (int k = 1; k <= 5; k++) {
-                    double d = range * k / 5.0;
-                    for (int i = -6; i <= 6; i++) {
-                        double a = i * 0.12, side = Math.sin(a) * d, ahead = Math.cos(a) * d;
-                        double px = x + dx * ahead + f[0] * side, py = y + dy * ahead - 0.4, pz = z + dz * ahead + f[1] * side;
-                        out.emit(e, FLAME, px + rnd(0.2), py + rnd(0.3), pz + rnd(0.2), dx * 0.12, 0.03 + k * 0.008, dz * 0.12);
-                        if ((i + k) % 3 == 0) out.emit(e, SPARK, px, py, pz, dx * 0.3, rnd(0.05) + 0.05, dz * 0.3);
-                    }
-                    if (k % 2 == 1) put(out, e, BURST, x + dx * d, y + dy * d - 0.3, z + dz * d, 0.5 + k * 0.4, 7 + k);
-                }
-                for (int i = 0; i < 40; i++) {
-                    double s = range / 12.0 * (0.4 + RND.nextDouble() * 0.7);
-                    out.emit(e, i % 5 == 0 ? CLOUD : FLAME, x, y, z, (dx + rnd(0.5)) * s, (dy + rnd(0.15)) * s, (dz + rnd(0.5)) * s);
-                }
-            }
             case "repulsion" -> {
                 // 斥力の輪が、広がりながら前へ何枚も飛ぶ
                 for (int k = 1; k <= 5; k++) {
@@ -174,6 +157,28 @@ public final class ArtFx {
                 put(out, e, SHOCKWAVE, x, y - 1.3, z, range * 1.2, 10);
             }
             default -> SpellFx.artCone(out, e, x, y, z, dx, dy, dz, range);
+        }
+    }
+
+    /** 火の壁（毎 tick）。(x, y, z) は壁の中央の足元、(sx, sz) は壁が伸びる向き、half は長さの半分 */
+    public static void wall(FxOut out, Spell spell, long age, double x, double y, double z,
+                            double sx, double sz, double half, double height) {
+        Element e = spell.element();
+        // 立ち上がりは中央から左右へ広がる
+        double len = half * Math.min(1.0, (age + 1) / 8.0);
+        if (age == 0) {
+            Flair.play(out, spell.name(), x, y + 1, z);
+            for (int i = -4; i <= 4; i++) {
+                double d = half * i / 4.0;
+                put(out, e, BURST, x + sx * d, y + 0.8, z + sz * d, 1.2, 10);
+            }
+        }
+        for (double d = -len; d <= len; d += 0.5) {
+            double px = x + sx * d, pz = z + sz * d;
+            out.emit(e, FLAME, px + rnd(0.3), y + 0.1 + RND.nextDouble() * 0.4, pz + rnd(0.3), 0, 0.08 + RND.nextDouble() * 0.1, 0);
+            if (RND.nextInt(3) == 0) out.emit(e, FLAME, px + rnd(0.2), y + RND.nextDouble() * height * 0.6, pz + rnd(0.2), 0, 0.07, 0);
+            if (RND.nextInt(8) == 0) out.emit(e, SPARK, px, y + 0.3, pz, rnd(0.05), 0.15 + RND.nextDouble() * 0.15, rnd(0.05));
+            if (RND.nextInt(30) == 0) out.emit(e, CLOUD, px, y + height, pz, 0, 0.04, 0);
         }
     }
 
@@ -261,31 +266,16 @@ public final class ArtFx {
                 }
             }
             case "root_bind" -> {
-                // 地面から根が伸び出して中心へ巻き付く
-                put(out, e, SIGIL, x, y + 0.04, z, 2.2, 40);
-                for (int k = 0; k < 7; k++) {
-                    double a = TAU * k / 7;
-                    double px = x + Math.cos(a) * 2.0, pz = z + Math.sin(a) * 2.0;
-                    for (int i = 0; i <= 16; i++) {
-                        double t = i / 16.0, d = 2.0 * (1 - t), b = a + t * 1.4;
-                        out.emit(e, MOTE, x + Math.cos(b) * (d + 0.35), y + Math.sin(t * Math.PI * 0.6) * 1.2, z + Math.sin(b) * (d + 0.35), 0, 0, 0);
-                    }
-                    put(out, e, PILLAR, px, y + 0.4, pz, 0.6, 20 + k);
-                }
+                // 根が地面を突き破る土煙
                 spray(out, e, CLOUD, x, y + 0.1, z, 8, 0.8, 0.04);
+                spray(out, e, MOTE, x, y + 0.2, z, 24, 0.9, 0.12);
             }
             case "poison_spore" -> {
-                // 胞子の袋がはじけ、毒の雲が範囲いっぱいに広がる
-                put(out, e, BURST, x, y + 0.8, z, 1.6, 8);
-                for (int i = 0; i < 40; i++) {
+                // 毒の胞子が範囲いっぱいに散る
+                for (int i = 0; i < 70; i++) {
                     double a = RND.nextDouble() * TAU, s = RND.nextDouble() * r * 0.07;
-                    out.emit(e, CLOUD, x, y + 0.4 + RND.nextDouble(), z, Math.cos(a) * s, 0.01, Math.sin(a) * s);
+                    out.emit(e, i % 5 == 0 ? CLOUD : i % 2 == 0 ? MOTE : SPARK, x, y + 2.0, z, Math.cos(a) * s, rnd(0.06) + 0.02, Math.sin(a) * s);
                 }
-                for (int i = 0; i < 80; i++) {
-                    double a = RND.nextDouble() * TAU, s = RND.nextDouble() * r * 0.09;
-                    out.emit(e, i % 2 == 0 ? MOTE : SPARK, x, y + 0.8, z, Math.cos(a) * s, rnd(0.08) + 0.04, Math.sin(a) * s);
-                }
-                put(out, e, SHOCKWAVE, x, y + 0.05, z, r * 2.0, 20);
             }
             case "time_decay" -> {
                 // 時が一気に流れ、体が砂になって崩れ落ちる
@@ -377,18 +367,9 @@ public final class ArtFx {
                 }
             }
             case "thorn_field" -> {
-                // 茨が次々に突き出し、蔓が地面を這う
-                if (age % 3 == 0) put(out, e, PILLAR, px, y + 0.45, pz, 0.55, 18);
-                if (age < 10) {
-                    for (int i = 0; i < 12; i++) {
-                        double b = RND.nextDouble() * TAU, c = r * (age + RND.nextDouble()) / 10;
-                        put(out, e, PILLAR, x + Math.cos(b) * c, y + 0.4, z + Math.sin(b) * c, 0.5, 24);
-                    }
-                }
-                if (now % 2 == 0) {
-                    out.emit(e, MOTE, px, y + 0.1, pz, 0, 0.01, 0);
-                    out.emit(e, MOTE, x + Math.cos(now * 0.11) * r, y + 0.2, z + Math.sin(now * 0.11) * r, 0, 0.01, 0);
-                }
+                // 薔薇の花びらが舞う
+                if (now % 3 == 0) out.emit(e, MOTE, px, y + 0.8 + RND.nextDouble(), pz, rnd(0.03), -0.02, rnd(0.03));
+                if (now % 8 == 0) out.emit(e, TWINKLE, px, y + 1.2, pz, 0, 0.02, 0);
             }
             case "stasis_field" -> {
                 // 粒が宙で淀み、ほとんど動かない
@@ -432,7 +413,7 @@ public final class ArtFx {
     /** 効果が続く間だけ体に付ける演出の長さ（tick）。無ければ 0 */
     public static int markTicks(Spell spell, ArtSpell art) {
         return switch (spell.name()) {
-            case "root_bind", "poison_spore", "time_decay", "overcharge", "bark_skin", "weightless" ->
+            case "poison_spore", "time_decay", "overcharge", "bark_skin", "weightless" ->
                     art.statuses().get(0).ticks();
             case "flame_wave", "meteor" -> art.burn() * 20;
             case "gravity_flip" -> 30;
@@ -447,14 +428,6 @@ public final class ArtFx {
         double r = w * 0.5 + 0.2;
         double a = age * 0.3;
         switch (spell.name()) {
-            case "root_bind" -> {
-                if (age % 4 != 0) return;
-                for (int i = 0; i < 10; i++) {
-                    double b = TAU * i / 10;
-                    out.emit(e, MOTE, x + Math.cos(b) * r, y + 0.15 + (i % 5) * h * 0.11, z + Math.sin(b) * r, 0, 0, 0);
-                }
-                if (age % 12 == 0) put(out, e, PILLAR, x + Math.cos(a) * r, y + h * 0.25, z + Math.sin(a) * r, h * 0.3, 12);
-            }
             case "poison_spore" -> {
                 if (age % 4 == 0) out.emit(e, SPARK, x + rnd(r), y + RND.nextDouble() * h, z + rnd(r), 0, 0.03, 0);
                 if (age % 15 == 0) out.emit(e, CLOUD, x, y + h * 0.8, z, 0, 0.02, 0);

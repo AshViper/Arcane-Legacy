@@ -39,6 +39,13 @@ public final class ClientCasting {
         return get(entityId, gameTime) != null;
     }
 
+    /** 唱え終わるまでの残り tick。詠唱中でなければ 0 */
+    public static float remainingTicks(int entityId, long gameTime, float partialTick) {
+        Cast cast = get(entityId, gameTime);
+        if (cast == null) return 0F;
+        return Math.max(0F, cast.start + cast.castTicks - gameTime - partialTick);
+    }
+
     /** 詠唱の進み 0..1。詠唱中でなければ -1 */
     public static float progress(int entityId, long gameTime, float partialTick) {
         Cast cast = get(entityId, gameTime);

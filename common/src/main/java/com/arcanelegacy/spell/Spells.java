@@ -55,9 +55,9 @@ public final class Spells {
     public static final Spell TAILWIND = register(new Spell(ArcaneLegacy.MOD_ID + ":tailwind", "tailwind", Element.WIND, 35, 200, 0x7FDCC8, 24));
 
     // ---- 汎用の発動処理で動くスペル（中身は art()）
-    /** 前方に炎の波を放つ */
+    /** 狙った地点に火の壁を立てる */
     public static final Spell FLAME_WAVE = art("flame_wave", Element.FIRE, 30, 60, 0xFF6A14, 20,
-            ArtSpell.of(ArtSpell.Shape.CONE).range(8).damage(7).burn(5).build());
+            ArtSpell.of(ArtSpell.Shape.WALL).range(16).radius(5).damage(2).burn(4).duration(160).build());
     /** 狙った地点に隕石を落とす */
     public static final Spell METEOR = art("meteor", Element.FIRE, 60, 300, 0xFF3200, 50,
             ArtSpell.of(ArtSpell.Shape.METEOR).range(40).radius(10).damage(30).burn(8).push(1.4).lift(0.7).build());
@@ -91,18 +91,15 @@ public final class Spells {
     /** 樹皮をまとって身を守る */
     public static final Spell BARK_SKIN = art("bark_skin", Element.NATURE, 30, 400, 0x6A8A2A, 20,
             ArtSpell.of(ArtSpell.Shape.SELF).status(ArtSpell.Effect.RESISTANCE, 400, 1).status(ArtSpell.Effect.REGEN, 100, 0).build());
-    /** 影の狼を2匹呼ぶ */
-    public static final Spell SHADOW_WOLVES = art("shadow_wolves", Element.DARK, 35, 200, 0x6A20C0, 30,
-            ArtSpell.of(ArtSpell.Shape.SUMMON).summon(ArtSpell.Summon.WOLF, 2, 900).build());
-    /** 影の骸骨兵を2体呼ぶ */
-    public static final Spell BONE_SOLDIER = art("bone_soldier", Element.DARK, 40, 240, 0x7030A0, 30,
-            ArtSpell.of(ArtSpell.Shape.SUMMON).summon(ArtSpell.Summon.SKELETON, 2, 900).build());
-    /** 影の亡霊を3体呼ぶ */
-    public static final Spell WRAITH_SWARM = art("wraith_swarm", Element.DARK, 45, 300, 0x9040E0, 35,
-            ArtSpell.of(ArtSpell.Shape.SUMMON).summon(ArtSpell.Summon.VEX, 3, 500).build());
-    /** 影の巨兵を呼ぶ */
-    public static final Spell SHADOW_COLOSSUS = art("shadow_colossus", Element.DARK, 80, 900, 0x40106A, 60,
-            ArtSpell.of(ArtSpell.Shape.SUMMON).summon(ArtSpell.Summon.GOLEM, 1, 900).build());
+    // ---- 影の軍団（専用の処理、数値は ShadowSpellRules）
+    /** 倒した魔物の残り火から影を抽出する */
+    public static final Spell SHADOW_EXTRACTION = register(new Spell(ArcaneLegacy.MOD_ID + ":shadow_extraction", "shadow_extraction", Element.DARK, 25, 30, 0x6A20C0, 10));
+    /** 影の軍団を呼び出す */
+    public static final Spell SHADOW_SUMMON = register(new Spell(ArcaneLegacy.MOD_ID + ":shadow_summon", "shadow_summon", Element.DARK, 40, 100, 0x7030A0, 20));
+    /** 影の軍団を戻す */
+    public static final Spell SHADOW_RECALL = register(new Spell(ArcaneLegacy.MOD_ID + ":shadow_recall", "shadow_recall", Element.DARK, 5, 20, 0x9040E0, 5));
+    /** 呼び出している影を強化する */
+    public static final Spell SHADOW_EMPOWERMENT = register(new Spell(ArcaneLegacy.MOD_ID + ":shadow_empowerment", "shadow_empowerment", Element.DARK, 50, 400, 0x40106A, 20));
     /** 小さな爆発をすばやく起こす */
     public static final Spell SPARK_BOMB = art("spark_bomb", Element.EXPLOSION, 15, 20, 0xFFC040, 8,
             ArtSpell.of(ArtSpell.Shape.STRIKE).radius(2.5).damage(6).push(0.5).lift(0.25).build());

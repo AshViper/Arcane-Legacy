@@ -26,6 +26,8 @@ import java.util.Map;
  */
 public final class SpellHud {
     private static final int ICON = 16;
+    private static final int CAST_W = 100;
+    private static final int CAST_H = 6;
     private static final int STEP = 18;
     /** 横の列数（5×3 の横長グリッド。端数の行は中央ぞろえ） */
     private static final int COLS = 5;
@@ -54,8 +56,8 @@ public final class SpellHud {
         Minecraft mc = Minecraft.getInstance();
         Player player = mc.player;
         if (player == null || mc.options.hideGui || player.isSpectator()) return;
-        renderCastBar(g, player, screenWidth, screenHeight, partialTick);
         ItemStack book = BookLocator.find(player);
+        renderCastBar(g, player, book, screenWidth, screenHeight, partialTick);
         if (book.isEmpty()) return;
         renderManaGauge(g, player, screenWidth, screenHeight);
         List<Spell> spells = SpellBookItem.getSpells(book);
@@ -93,14 +95,28 @@ public final class SpellHud {
         }
     }
 
-    private static void renderCastBar(GuiGraphics g, Player player, int screenWidth, int screenHeight,
-                                      float partialTick) {
-        float progress = ClientCasting.progress(player.getId(), player.level().getGameTime(), partialTick);
+    /** 照準の少し下に、唱え終わるまでの残り時間を減っていくゲージと秒数で出す */
+    private static void renderCastBar(GuiGraphics g, Player player, ItemStack book, int screenWidth,
+                                      int screenHeight, float partialTick) {
+        long gameTime = player.level().getGameTime();
+        float progress = ClientCasting.progress(player.getId(), gameTime, partialTick);
         if (progress < 0F) return;
-        int x = screenWidth / 2 - 30;
-        int y = screenHeight / 2 + 14;
-        g.fill(x - 1, y - 1, x + 61, y + 4, BACK_COLOR);
-        g.fill(x, y, x + Math.round(60 * progress), y + 3, FRAME_COLOR);
+        int color = FRAME_COLOR;
+        if (!book.isEmpty()) {
+            List<Spell> spells = SpellBookItem.getSpells(book);
+            if (!spells.isEmpty()) color = 0xFF000000 | spells.get(SpellBookItem.getSelected(book)).color();
+        }
+        int x = screenWidth / 2 - CAST_W / 2;
+        int y = screenHeight / 2 + 18;
+        // 白枠 → 黒地 → 残り時間。暗い所でも明るい所でも見えるようにする
+        g.fill(x - 2, y - 2, x + CAST_W + 2, y + CAST_H + 2, 0xE0FFFFFF);
+        g.fill(x - 1, y - 1, x + CAST_W + 1, y + CAST_H + 1, 0xFF000000);
+        int left = Math.round(CAST_W * (1F - progress));
+        g.fill(x, y, x + left, y + CAST_H, color);
+        g.fill(x, y, x + left, y + 2, 0x80FFFFFF);
+        String seconds = String.format(java.util.Locale.ROOT, "%.1f",
+                ClientCasting.remainingTicks(player.getId(), gameTime, partialTick) / 20F);
+        g.drawCenteredString(Minecraft.getInstance().font, seconds, screenWidth / 2, y + CAST_H + 4, 0xFFFFFFFF);
     }
 
     private static void renderManaGauge(GuiGraphics g, Player player, int screenWidth, int screenHeight) {

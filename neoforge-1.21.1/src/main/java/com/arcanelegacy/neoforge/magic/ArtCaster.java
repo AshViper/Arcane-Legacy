@@ -1,11 +1,14 @@
 package com.arcanelegacy.neoforge.magic;
 
+import com.arcanelegacy.neoforge.shadow.ShadowArmy;
 import com.arcanelegacy.fx.ArtFx;
 import com.arcanelegacy.fx.ClockMesh;
+import com.arcanelegacy.fx.NatureMesh;
 import com.arcanelegacy.fx.SpellFx;
 import com.arcanelegacy.neoforge.entity.BlackHoleEntity;
 import com.arcanelegacy.neoforge.entity.ClockEntity;
 import com.arcanelegacy.neoforge.entity.MeteorEntity;
+import com.arcanelegacy.neoforge.entity.NatureEntity;
 import com.arcanelegacy.neoforge.entity.DomainCircleEntity;
 import com.arcanelegacy.spell.ArtSpell;
 import com.arcanelegacy.spell.PressRules;
@@ -41,8 +44,12 @@ import java.util.UUID;
 public final class ArtCaster {
     private static final Map<UUID, List<Zone>> ZONES = new HashMap<>();
 
-    /** 陣・仕掛け・連続爆発・落下中の隕石 */
-    private record Zone(ServerLevel level, Spell spell, ArtSpell art, Element element, Vec3 at, long start, long until) {}
+    /** 陣・仕掛け・連続爆発・落下中の隕石・壁。side は壁が伸びる向き（壁以外は使わない） */
+    private record Zone(ServerLevel level, Spell spell, ArtSpell art, Element element, Vec3 at, long start, long until, Vec3 side) {
+        Zone(ServerLevel level, Spell spell, ArtSpell art, Element element, Vec3 at, long start, long until) {
+            this(level, spell, art, element, at, start, until, Vec3.ZERO);
+        }
+    }
 
     /** 効果が続く間、体に付ける演出（相手の UUID とスペルごとに1つ） */
     private static final Map<String, Mark> MARKS = new HashMap<>();
@@ -143,7 +150,17 @@ public final class ArtCaster {
                 if (element == Element.TIME) {
                     ClockEntity.spawn(level, player, ClockMesh.Kind.STASIS, at, art.radius(), art.duration(), false);
                 }
+                if (spell == Spells.THORN_FIELD) {
+                    NatureEntity.spawn(level, NatureMesh.Kind.ROSES, at, art.radius(), art.duration());
+                }
                 addZone(player, new Zone(level, spell, art, element, at, now, now + art.duration()));
+            }
+            case WALL -> {
+                // 術者の向きと直交する向き（上下は無視）
+                double yaw = Math.toRadians(player.getYRot());
+                addZone(player, new Zone(level, spell, art, element, at, now, now + art.duration(),
+                        new Vec3(Math.cos(yaw), 0, Math.sin(yaw))));
+                sound(level, at, SoundEvents.BLAZE_SHOOT, 0.7F);
             }
             case PRESS -> {
                 strike(level, player, spell, art, at);
@@ -153,7 +170,6 @@ public final class ArtCaster {
             case METEOR -> MeteorEntity.spawn(level, player, spell, art, at);
             case CLUSTER -> addZone(player, new Zone(level, spell, art, element, at, now, now + art.count() * 5L));
             case BLACK_HOLE -> BlackHoleEntity.spawn(level, player, spell, art, at.add(0, BlackHoleRules.HEIGHT, 0));
-            case SUMMON -> Summons.summon(level, player, art);
             case FIELD -> {
                 List<Zone> zones = ZONES.get(player.getUUID());
                 if (zones != null) zones.removeIf(z -> z.art().shape() == ArtSpell.Shape.FIELD);
@@ -207,6 +223,10 @@ public final class ArtCaster {
             }
             if (art.shape() == ArtSpell.Shape.PRESS) {
                 press(level, player, z, now, age);
+                continue;
+            }
+            if (art.shape() == ArtSpell.Shape.WALL) {
+                wall(level, player, z, age);
                 continue;
             }
             ArtFx.zone(Fx.server(level), spell, now, age, at.x, at.y, at.z,
@@ -279,6 +299,24 @@ public final class ArtCaster {
         }
     }
 
+    /** 火の壁：触れた敵を {@link ArtSpell#WALL_INTERVAL} ごとに焼く */
+    private static void wall(ServerLevel level, Player player, Zone z, long age) {
+        Vec3 at = z.at();
+        Vec3 side = z.side();
+        double half = z.art().radius();
+        ArtFx.wall(Fx.server(level), z.spell(), age, at.x, at.y, at.z, side.x, side.z, half, ArtSpell.WALL_HEIGHT);
+        if (age % 20 == 0) sound(level, at, SoundEvents.FIRE_AMBIENT, 1.0F);
+        if (age % ArtSpell.WALL_INTERVAL != 0) return;
+        AABB area = new AABB(at, at).inflate(half + 1, 0, half + 1).expandTowards(0, ArtSpell.WALL_HEIGHT, 0).expandTowards(0, -0.5, 0);
+        for (LivingEntity t : level.getEntitiesOfClass(LivingEntity.class, area, e -> isTarget(player, e))) {
+            double dx = t.getX() - at.x, dz = t.getZ() - at.z, w = t.getBbWidth() * 0.5;
+            double along = dx * side.x + dz * side.z, across = dz * side.x - dx * side.z;
+            if (Math.abs(along) <= half + w && Math.abs(across) <= ArtSpell.WALL_HALF_THICKNESS + w) {
+                hit(level, player, t, z.spell(), z.art(), at);
+            }
+        }
+    }
+
     /** 展開型の領域：味方には回復と強化、敵には属性ごとの効果を {@link ArtSpell#ZONE_INTERVAL} ごとに掛ける */
     private static void field(ServerLevel level, Player player, Zone z, long now, long age) {
         ArtSpell art = z.art();
@@ -290,7 +328,7 @@ public final class ArtCaster {
         if (age % ArtSpell.ZONE_INTERVAL != 0) return;
 
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(r),
-                e -> e.isAlive() && (e == player || Summons.isAlly(player, e))
+                e -> e.isAlive() && (e == player || ShadowArmy.isAlly(player, e))
                         && e.getBoundingBox().getCenter().distanceToSqr(at) <= (r + 1) * (r + 1))) {
             if (art.heal() > 0) e.heal(art.heal());
             if (element == Element.WATER || element == Element.FIRE) e.clearFire();
@@ -335,7 +373,17 @@ public final class ArtCaster {
 
     private static void strike(ServerLevel level, Player player, Spell spell, ArtSpell art, Vec3 at) {
         Element element = spell.element();
-        around(level, player, at, art.radius()).forEach(t -> hit(level, player, t, spell, art, at));
+        List<LivingEntity> targets = around(level, player, at, art.radius());
+        targets.forEach(t -> hit(level, player, t, spell, art, at));
+        if (spell == Spells.ROOT_BIND) {
+            int ticks = art.statuses().get(0).ticks();
+            targets.stream().filter(LivingEntity::isAlive).forEach(t -> NatureEntity.bind(level, t, ticks));
+            // 空振りでも狙った場所に根が生える
+            if (targets.isEmpty()) NatureEntity.spawn(level, NatureMesh.Kind.ROOTS, at, 1, 40);
+        }
+        if (spell == Spells.POISON_SPORE) {
+            NatureEntity.spawn(level, NatureMesh.Kind.MUSHROOM, at, art.radius(), 100);
+        }
         ArtFx.strike(spell == Spells.METEOR ? Fx.farServer(level) : Fx.server(level), spell, at.x, at.y, at.z, art.radius());
         boolean boom = element == Element.EXPLOSION || element == Element.FIRE;
         sound(level, at, boom ? SoundEvents.GENERIC_EXPLODE.value() : SoundEvents.AMETHYST_BLOCK_CHIME, boom ? 1.1F : 0.7F);
@@ -388,7 +436,7 @@ public final class ArtCaster {
     }
 
     public static boolean isTarget(Player player, LivingEntity e) {
-        return e != player && e.isAlive() && !e.isSpectator() && !Summons.isAlly(player, e);
+        return e != player && e.isAlive() && !e.isSpectator() && !ShadowArmy.isAlly(player, e);
     }
 
     private static List<LivingEntity> along(ServerLevel level, Player player, Vec3 from, Vec3 to, double width) {

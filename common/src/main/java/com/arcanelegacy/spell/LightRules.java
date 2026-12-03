@@ -8,7 +8,7 @@ public final class LightRules {
     public static final float LANCE_DAMAGE = 7.0F;
     public static final float LANCE_UNDEAD_DAMAGE = 12.0F;
 
-    /** 裁きの光: 狙った地点へ光の柱（地形は壊さない） */
+    /** 裁きの光: 狙った地点へ光の柱（演出と地形破壊は JudgmentRules） */
     public static final double JUDGMENT_RANGE = 32.0;
     public static final double JUDGMENT_RADIUS = 5.0;
     public static final double JUDGMENT_HEIGHT = 12.0;

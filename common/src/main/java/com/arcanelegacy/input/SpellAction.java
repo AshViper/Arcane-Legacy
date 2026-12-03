@@ -5,7 +5,9 @@ public enum SpellAction {
     /** 選択中のスペルを発動 */
     CAST,
     /** 次のスペルに切り替え */
-    NEXT_SPELL;
+    NEXT_SPELL,
+    /** 発動キーを離した（唱え終わる前なら詠唱をやめる） */
+    CAST_CANCEL;
 
     private static final SpellAction[] VALUES = values();
 

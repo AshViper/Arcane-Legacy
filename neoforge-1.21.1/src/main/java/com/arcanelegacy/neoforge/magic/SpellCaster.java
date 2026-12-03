@@ -1,11 +1,16 @@
 package com.arcanelegacy.neoforge.magic;
 
 import com.arcanelegacy.spell.SpellRank;
+import com.arcanelegacy.spell.ShadowSpellRules;
+import com.arcanelegacy.shadow.ShadowConfig;
+import com.arcanelegacy.neoforge.shadow.ShadowArmy;
 import com.arcanelegacy.effect.MagicCircleRules;
 import com.arcanelegacy.fx.SpellFx;
 import com.arcanelegacy.neoforge.entity.AquaBoltEntity;
 import com.arcanelegacy.neoforge.entity.ArcaneFireballEntity;
+import com.arcanelegacy.neoforge.entity.JudgmentEntity;
 import com.arcanelegacy.neoforge.entity.MagicCircleEntity;
+import com.arcanelegacy.neoforge.registry.ModEntities;
 import com.arcanelegacy.neoforge.registry.ModEffects;
 import com.arcanelegacy.spell.ArtSpell;
 import com.arcanelegacy.spell.AquaVeilRules;
@@ -167,11 +172,24 @@ public final class SpellCaster {
                     ? circle -> TimeHandler.stop(level, player, rank)
                     : circle -> TimeHandler.rewind(level, player, rank);
             openCircle(level, spell, player, followEntity(player), pos, player.getYRot(), 90F, withCooldown(player, spell, release));
+        } else if (spell == Spells.SHADOW_EXTRACTION || spell == Spells.SHADOW_SUMMON
+                || spell == Spells.SHADOW_RECALL || spell == Spells.SHADOW_EMPOWERMENT) {
+            if (!(player instanceof ServerPlayer caster)) return false;
+            // しゃがんで「影の抽出」: 合成の画面（魔力は使わない）
+            if (spell == Spells.SHADOW_EXTRACTION && caster.isShiftKeyDown()) {
+                ShadowArmy.openFusion(caster);
+                return false;
+            }
+            if (!shadowReady(caster, spell)) return false;
+            Vec3 pos = player.position().add(0, 0.05, 0);
+            release = circle -> releaseShadow(caster, spell, rank);
+            openCircle(level, spell, player, followEntity(player), pos, player.getYRot(), 90F, withCooldown(player, spell, release));
         } else if (Spells.art(spell) != null) {
             ArtSpell art = Spells.art(spell).scaled(rank);
             ArtSpell.Shape shape = art.shape();
             boolean aimed = shape == ArtSpell.Shape.METEOR || shape == ArtSpell.Shape.PRESS || shape == ArtSpell.Shape.STRIKE || shape == ArtSpell.Shape.CHAIN || shape == ArtSpell.Shape.ZONE_AIM
-                    || shape == ArtSpell.Shape.MINE || shape == ArtSpell.Shape.CLUSTER || shape == ArtSpell.Shape.BLACK_HOLE;
+                    || shape == ArtSpell.Shape.MINE || shape == ArtSpell.Shape.CLUSTER || shape == ArtSpell.Shape.BLACK_HOLE
+                    || shape == ArtSpell.Shape.WALL;
             if (aimed) {
                 // 視線の先の相手か、ブロックの位置を狙う（連鎖は相手が必要）。狙えなければ発動しない
                 LivingEntity target = findTarget(level, player, art.range());
@@ -200,12 +218,49 @@ public final class SpellCaster {
         return true;
     }
 
+    /** 唱えられないときは理由を出して止める（魔力も減らない） */
+    private static boolean shadowReady(ServerPlayer player, Spell spell) {
+        if (!ShadowConfig.get().enabled()) return refuse(player, "arcanelegacy.shadow.disabled");
+        if (spell == Spells.SHADOW_EXTRACTION) {
+            return ShadowArmy.hasRemnantNear(player) || refuse(player, "arcanelegacy.shadow.no_remnant");
+        }
+        if (spell == Spells.SHADOW_SUMMON) {
+            return ShadowArmy.hasReady(player) || refuse(player, "arcanelegacy.shadow.none_ready");
+        }
+        return ShadowArmy.hasActive(player) || refuse(player, "arcanelegacy.shadow.no_active");
+    }
+
+    private static boolean refuse(ServerPlayer player, String key) {
+        player.displayClientMessage(Component.translatable(key), true);
+        return false;
+    }
+
+    private static void releaseShadow(ServerPlayer player, Spell spell, SpellRank rank) {
+        if (spell == Spells.SHADOW_EXTRACTION) {
+            ShadowArmy.castExtract(player, ShadowSpellRules.extractBonus(rank));
+        } else if (spell == Spells.SHADOW_SUMMON) {
+            player.getPersistentData().putFloat(ShadowSpellRules.POWER_KEY, rank.power());
+            ShadowArmy.castSummon(player);
+        } else if (spell == Spells.SHADOW_RECALL) {
+            ShadowArmy.castRecall(player);
+        } else {
+            ShadowArmy.castEmpower(player, ShadowSpellRules.empowerSeconds(rank),
+                    ShadowSpellRules.empowerAmplifier(rank), ShadowSpellRules.empowerHeal(rank));
+        }
+    }
+
     private static Consumer<MagicCircleEntity> withCooldown(Player player, Spell spell,
                                                             Consumer<MagicCircleEntity> release) {
         return circle -> {
             release.accept(circle);
             CooldownHandler.start(player, spell);
         };
+    }
+
+    /** 発動キーを離した：唱え終わっていない魔法陣があれば詠唱をやめる */
+    public static void cancel(ServerLevel level, Player player) {
+        level.getEntities(ModEntities.MAGIC_CIRCLE.get(), circle -> circle.isCastingBy(player))
+                .forEach(MagicCircleEntity::abort);
     }
 
     /** 詠唱中、魔法陣を視線の先に保つ（飛び道具は唱え終わった時の向きに飛ぶ） */
@@ -228,7 +283,7 @@ public final class SpellCaster {
                                    Vec3 pos, float yRot, float xRot, Consumer<MagicCircleEntity> release) {
         boolean ground = xRot >= 89F;
         SpellFx.circleOpen(Fx.server(level), spell.element(), pos.x, pos.y, pos.z, ground);
-        MagicCircleEntity circleEntity = MagicCircleEntity.spawn(level, pos, yRot, xRot, spell.color(), spell.element(), player, spell.castTicks(), follow, circle -> {
+        MagicCircleEntity circleEntity = MagicCircleEntity.spawn(level, pos, yRot, xRot, spell.color(), spell.element(), MagicCircleRules.tier(spell.manaCost()), player, spell.castTicks(), follow, circle -> {
             SpellFx.circleRelease(Fx.server(level), spell.element(), circle.getX(), circle.getY(), circle.getZ(), ground);
             release.accept(circle);
         });
@@ -395,8 +450,14 @@ public final class SpellCaster {
         level.playSound(null, from.x, from.y, from.z, SoundEvents.FIREWORK_ROCKET_BLAST, SoundSource.PLAYERS, 0.8F, 1.6F);
     }
 
-    /** 裁きの光：光の柱の中の相手に大ダメージ（地形は壊さない） */
+    /** 裁きの光：天の魔法陣を展開する。ダメージと地形破壊は光線が届いた時点（entity/JudgmentEntity） */
     private static void releaseJudgment(ServerLevel level, Player player, Vec3 at, SpellRank rank) {
+        if (!player.isAlive()) return;
+        JudgmentEntity.spawn(level, at, () -> strikeJudgment(level, player, at, rank));
+    }
+
+    /** 光の柱の中の相手に大ダメージ */
+    private static void strikeJudgment(ServerLevel level, Player player, Vec3 at, SpellRank rank) {
         if (!player.isAlive()) return;
         double r = LightRules.JUDGMENT_RADIUS;
         AABB area = new AABB(at.x - r, at.y - 1, at.z - r, at.x + r, at.y + LightRules.JUDGMENT_HEIGHT, at.z + r);
@@ -408,10 +469,6 @@ public final class SpellCaster {
             target.hurt(level.damageSources().indirectMagic(player, player),
                     Reactions.hit(level, player, target, Element.LIGHT, damage));
         }
-        SpellFx.judgment(Fx.server(level), at.x, at.y, at.z, r, LightRules.JUDGMENT_HEIGHT);
-        com.arcanelegacy.fx.Flair.play(Fx.server(level), "judgment", at.x, at.y, at.z);
-        level.playSound(null, at.x, at.y, at.z, SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.PLAYERS, 1.5F, 1.7F);
-        level.playSound(null, at.x, at.y, at.z, SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 2.0F, 0.8F);
     }
 
     /** 聖域：唱えた場所を記録する。効果は {@link AuraHandler} が毎 tick 掛ける */

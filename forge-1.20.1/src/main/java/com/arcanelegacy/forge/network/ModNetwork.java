@@ -3,6 +3,7 @@ package com.arcanelegacy.forge.network;
 import com.arcanelegacy.ArcaneLegacy;
 import com.arcanelegacy.forge.item.SpellBookItem;
 import com.arcanelegacy.forge.magic.BookLocator;
+import com.arcanelegacy.forge.magic.SpellCaster;
 import com.arcanelegacy.input.SpellAction;
 import com.arcanelegacy.mana.ClientMana;
 import com.arcanelegacy.spell.ClientCasting;
@@ -50,6 +51,7 @@ public final class ModNetwork {
                 .decoder(CastingPacket::decode)
                 .consumerMainThread(CastingPacket::handle)
                 .add();
+        ShadowNet.register(CHANNEL, 4);
     }
 
     public static void sendMana(ServerPlayer player, int mana, int max) {
@@ -136,6 +138,10 @@ public final class ModNetwork {
             ServerPlayer player = ctx.get().getSender();
             ctx.get().setPacketHandled(true);
             if (player == null || player.isSpectator()) return;
+            if (action == SpellAction.CAST_CANCEL) {
+                SpellCaster.cancel(player.serverLevel(), player);
+                return;
+            }
             ItemStack book = BookLocator.find(player);
             if (book.isEmpty()) {
                 player.displayClientMessage(Component.translatable("message.arcanelegacy.no_book"), true);
@@ -144,6 +150,7 @@ public final class ModNetwork {
             switch (action) {
                 case CAST -> SpellBookItem.castSelected(player.serverLevel(), player, book);
                 case NEXT_SPELL -> SpellBookItem.cycleSpell(player, book);
+                default -> {}
             }
         }
     }

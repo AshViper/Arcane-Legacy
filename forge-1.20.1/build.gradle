@@ -40,7 +40,19 @@ legacyForge {
     }
 }
 
+repositories {
+    maven {
+        name = 'GeckoLib'
+        url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/'
+        content {
+            includeGroup('software.bernie.geckolib')
+        }
+    }
+}
+
 dependencies {
+    // GeckoLib は任意（コンパイルにだけ使い、配布物に入れない）
+    modCompileOnly "software.bernie.geckolib:geckolib-forge-${forge_minecraft_version}:${geckolib_forge_version}"
     compileOnly project(':common')
     runtimeOnly project(':common')
     // Curios API（必須依存）。legacyforge は mod* 構成で SRG 名へ変換される
@@ -59,6 +71,7 @@ def tomlProps = [
     forge_version_range : forge_version_range,
     minecraft_version_range: forge_minecraft_version_range,
     curios_version_range: curios_forge_version_range,
+    geckolib_version_range: geckolib_forge_version_range,
 ]
 
 tasks.named('processResources', ProcessResources) {

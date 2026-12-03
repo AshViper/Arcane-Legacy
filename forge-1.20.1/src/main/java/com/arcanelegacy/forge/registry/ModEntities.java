@@ -6,7 +6,9 @@ import com.arcanelegacy.forge.entity.ArcaneFireballEntity;
 import com.arcanelegacy.forge.entity.BlackHoleEntity;
 import com.arcanelegacy.forge.entity.ClockEntity;
 import com.arcanelegacy.forge.entity.DomainCircleEntity;
+import com.arcanelegacy.forge.entity.JudgmentEntity;
 import com.arcanelegacy.forge.entity.MeteorEntity;
+import com.arcanelegacy.forge.entity.NatureEntity;
 import com.arcanelegacy.forge.entity.MagicCircleEntity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -48,10 +50,20 @@ public final class ModEntities {
                     .sized(0.5F, 0.5F).clientTrackingRange(10).updateInterval(2).noSave().fireImmune()
                     .build("domain_circle"));
 
+    public static final RegistryObject<EntityType<JudgmentEntity>> JUDGMENT = ENTITIES.register("judgment",
+            () -> EntityType.Builder.<JudgmentEntity>of(JudgmentEntity::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F).clientTrackingRange(16).updateInterval(2).noSave().fireImmune()
+                    .build("judgment"));
+
     public static final RegistryObject<EntityType<MeteorEntity>> METEOR = ENTITIES.register("meteor",
             () -> EntityType.Builder.<MeteorEntity>of(MeteorEntity::new, MobCategory.MISC)
                     .sized(0.5F, 0.5F).clientTrackingRange(16).updateInterval(2).noSave().fireImmune()
                     .build("meteor"));
+
+    public static final RegistryObject<EntityType<NatureEntity>> NATURE = ENTITIES.register("nature",
+            () -> EntityType.Builder.<NatureEntity>of(NatureEntity::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F).clientTrackingRange(10).updateInterval(2).noSave().fireImmune()
+                    .build("nature"));
 
     private ModEntities() {}
 }
