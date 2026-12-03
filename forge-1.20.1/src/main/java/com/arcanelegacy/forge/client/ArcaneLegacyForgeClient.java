@@ -20,10 +20,12 @@ public final class ArcaneLegacyForgeClient {
         modBus.addListener(ArcaneLegacyForgeClient::registerRenderers);
         modBus.addListener(ArcaneLegacyForgeClient::registerParticles);
         modBus.addListener(ModKeys::register);
+        modBus.addListener(TimeStopSphere::registerShaders);
         modBus.addListener(CastingModels::apply);
         modBus.addListener(ArcaneLegacyForgeClient::registerOverlays);
         modBus.addListener(ArcaneLegacyForgeClient::registerScreens);
         MinecraftForge.EVENT_BUS.addListener(ModKeys::onClientTick);
+        MinecraftForge.EVENT_BUS.addListener(TimeStopSphere::onRenderStage);
         MinecraftForge.EVENT_BUS.addListener(ScreenShockEffect::shakeCamera);
         MinecraftForge.EVENT_BUS.addListener(CastingHandRenderer::onRenderHand);
         MinecraftForge.EVENT_BUS.addListener(CreativeTabRows::onRender);
@@ -45,6 +47,10 @@ public final class ArcaneLegacyForgeClient {
         event.registerEntityRenderer(ModEntities.MAGIC_CIRCLE.get(), MagicCircleRenderer::new);
         event.registerEntityRenderer(ModEntities.ARCANE_FIREBALL.get(), ArcaneFireballRenderer::new);
         event.registerEntityRenderer(ModEntities.AQUA_BOLT.get(), AquaBoltRenderer::new);
+        event.registerEntityRenderer(ModEntities.BLACK_HOLE.get(), BlackHoleRenderer::new);
+        event.registerEntityRenderer(ModEntities.CLOCK.get(), ClockRenderer::new);
+        event.registerEntityRenderer(ModEntities.METEOR.get(), MeteorRenderer::new);
+        event.registerEntityRenderer(ModEntities.DOMAIN_CIRCLE.get(), DomainCircleRenderer::new);
     }
 
     private static void registerParticles(RegisterParticleProvidersEvent event) {

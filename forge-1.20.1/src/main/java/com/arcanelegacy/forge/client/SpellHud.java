@@ -87,6 +87,8 @@ public final class SpellHud {
                 int h = Math.round(ICON * cooldown);
                 g.fill(x, y + ICON - h, x + ICON, y + ICON, COOLDOWN_COLOR);
             }
+            // 下端の線でランクを示す
+            g.fill(x, y + ICON - 1, x + ICON, y + ICON, 0xFF000000 | SpellBookItem.getRank(book, spells.get(i)).color());
             if (isSelected) frame(g, x - 1, y - 1, ICON + 2);
         }
     }

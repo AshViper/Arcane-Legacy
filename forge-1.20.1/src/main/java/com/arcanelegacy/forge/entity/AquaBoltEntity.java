@@ -31,6 +31,9 @@ import net.minecraft.world.phys.Vec3;
  * ブロックに当たると着弾点のまわりの火を消す。見た目は AquaBoltRenderer。殴って打ち返すことはできない。
  */
 public class AquaBoltEntity extends AbstractHurtingProjectile {
+    /** ランクの強さ（撃つときに設定） */
+    public float power = 1F;
+
     public AquaBoltEntity(EntityType<? extends AquaBoltEntity> type, Level level) {
         super(type, level);
     }
@@ -74,7 +77,7 @@ public class AquaBoltEntity extends AbstractHurtingProjectile {
         if (level().isClientSide) return;
         Entity target = result.getEntity();
         target.clearFire();
-        float damage = AquaBoltRules.DAMAGE;
+        float damage = AquaBoltRules.DAMAGE * power;
         if (target.fireImmune()) damage *= AquaBoltRules.FIRE_IMMUNE_MULTIPLIER;
         Entity owner = getOwner();
         if (level() instanceof ServerLevel server && owner instanceof Player caster && target instanceof LivingEntity wet) {
@@ -103,6 +106,7 @@ public class AquaBoltEntity extends AbstractHurtingProjectile {
         if (level() instanceof ServerLevel server) {
             Vec3 p = result.getLocation();
             SpellFx.aquaBoltImpact(Fx.server(server), p.x, p.y, p.z);
+            com.arcanelegacy.fx.Flair.play(Fx.server(server), "aqua_bolt", p.x, p.y, p.z);
             server.playSound(null, p.x, p.y, p.z, SoundEvents.GENERIC_SPLASH, SoundSource.PLAYERS, 0.8F, 1.2F);
             discard();
         }

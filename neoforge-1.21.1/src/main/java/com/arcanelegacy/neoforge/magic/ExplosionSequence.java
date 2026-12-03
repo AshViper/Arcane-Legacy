@@ -1,5 +1,6 @@
 package com.arcanelegacy.neoforge.magic;
 
+import com.arcanelegacy.spell.SpellRank;
 import com.arcanelegacy.fx.ExplosionFx;
 import com.arcanelegacy.spell.ExplosionRules;
 import net.minecraft.server.level.ServerLevel;
@@ -23,19 +24,21 @@ public final class ExplosionSequence {
         final ServerLevel level;
         final Player player;
         final Vec3 at;
+        final SpellRank rank;
         int age;
 
-        Running(ServerLevel level, Player player, Vec3 at) {
+        Running(ServerLevel level, Player player, Vec3 at, SpellRank rank) {
             this.level = level;
             this.player = player;
             this.at = at;
+            this.rank = rank;
         }
     }
 
     private ExplosionSequence() {}
 
-    static void start(ServerLevel level, Player player, Vec3 at) {
-        RUNNING.add(new Running(level, player, at));
+    static void start(ServerLevel level, Player player, Vec3 at, SpellRank rank) {
+        RUNNING.add(new Running(level, player, at, rank));
     }
 
     @SubscribeEvent
@@ -58,7 +61,7 @@ public final class ExplosionSequence {
                 continue;
             }
             ExplosionFx.tick(Fx.farServer(run.level), t, run.at.x, run.at.y, run.at.z, ExplosionRules.RADIUS);
-            if (t == ExplosionFx.CHARGE_TICKS) SpellCaster.detonateExplosion(run.level, run.player, run.at);
+            if (t == ExplosionFx.CHARGE_TICKS) SpellCaster.detonateExplosion(run.level, run.player, run.at, run.rank);
             sounds(run, t);
             if (t >= ExplosionFx.DURATION_TICKS) it.remove();
         }

@@ -1,6 +1,9 @@
 package com.arcanelegacy.neoforge.magic;
 
+import com.arcanelegacy.spell.SpellRank;
+import com.arcanelegacy.fx.ClockMesh;
 import com.arcanelegacy.fx.SpellFx;
+import com.arcanelegacy.neoforge.entity.ClockEntity;
 import com.arcanelegacy.spell.TimeRules;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -28,21 +31,23 @@ public final class TimeHandler {
     private TimeHandler() {}
 
     /** 周りの生き物の時間を止める。プレイヤーと自分の召喚獣・ペットは止めない */
-    static void stop(ServerLevel level, Player caster) {
+    static void stop(ServerLevel level, Player caster, SpellRank rank) {
         if (!caster.isAlive()) return;
         double r = TimeRules.STOP_RADIUS;
-        long until = level.getGameTime() + TimeRules.STOP_TICKS;
+        int ticks = rank.scaleTicks(TimeRules.STOP_TICKS);
+        long until = level.getGameTime() + ticks;
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, caster.getBoundingBox().inflate(r),
                 e -> !(e instanceof Player) && e.isAlive() && e.distanceToSqr(caster) <= r * r && !Summons.isAlly(caster, e))) {
             e.getPersistentData().putLong(TimeRules.FROZEN_KEY, until);
         }
-        SpellFx.timeStop(Fx.server(level), caster.getX(), caster.getY(), caster.getZ(), r);
+        SpellFx.timeStop(Fx.farServer(level), caster.getX(), caster.getY(), caster.getZ(), r);
+        ClockEntity.spawn(level, caster, ClockMesh.Kind.STOP, caster.position(), r, ticks, false);
         sound(level, caster, SoundEvents.BELL_RESONATE, 0.6F);
         sound(level, caster, SoundEvents.BEACON_DEACTIVATE, 0.5F);
     }
 
     /** 記録の中で一番古い時点（最大 REWIND_TICKS 前）の位置と体力に戻る。体力は減らさない */
-    static void rewind(ServerLevel level, Player player) {
+    static void rewind(ServerLevel level, Player player, SpellRank rank) {
         if (!player.isAlive()) return;
         Deque<Snapshot> history = HISTORY.get(player.getUUID());
         Snapshot past = history == null ? null : history.peekFirst();
@@ -57,7 +62,13 @@ public final class TimeHandler {
         player.clearFire();
         if (past.health() > player.getHealth()) player.setHealth(Math.min(past.health(), player.getMaxHealth()));
         history.clear();
+        // コモンより上は、戻ったあとに追加で回復する
+        player.heal((rank.power() - 1) * TimeRules.REWIND_BONUS_HEAL);
         SpellFx.timeRewind(Fx.server(level), from.x, from.y, from.z, to.x, to.y, to.z, player.getBbHeight());
+        com.arcanelegacy.fx.Flair.play(Fx.server(level), "time_rewind", to.x, to.y, to.z);
+        // 戻った先に大きな逆回りの時計、元いた場所に小さな残像
+        ClockEntity.spawn(level, player, ClockMesh.Kind.REWIND, to, 3.5, 50, false);
+        ClockEntity.spawn(level, player, ClockMesh.Kind.REWIND, from, 1.8, 30, false);
         sound(level, player, SoundEvents.BELL_RESONATE, 1.6F);
         sound(level, player, SoundEvents.ENDERMAN_TELEPORT, 0.7F);
     }
@@ -81,7 +92,7 @@ public final class TimeHandler {
         if (until == 0) return false;
         long left = until - e.level().getGameTime();
         // 倒れた相手は死亡の動きを進める。長すぎる値は別の世界の時刻なので捨てる
-        if (left <= 0 || left > TimeRules.STOP_TICKS || e.isDeadOrDying()) {
+        if (left <= 0 || left > SpellRank.LEGEND.scaleTicks(TimeRules.STOP_TICKS) || e.isDeadOrDying()) {
             data.remove(TimeRules.FROZEN_KEY);
             return false;
         }

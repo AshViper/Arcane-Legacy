@@ -25,15 +25,19 @@ public final class ArcaneLegacyNeoForge {
         ModEntities.ENTITIES.register(modBus);
         ModEffects.EFFECTS.register(modBus);
         ModMenus.MENUS.register(modBus);
+        com.arcanelegacy.neoforge.registry.ModRecipes.SERIALIZERS.register(modBus);
         ModParticles.PARTICLES.register(modBus);
         ModCreativeTabs.TABS.register(modBus);
         if (FMLEnvironment.dist.isClient()) ArcaneLegacyNeoForgeClient.init(modBus);
         NeoForge.EVENT_BUS.register(ManaHandler.class);
         NeoForge.EVENT_BUS.register(AuraHandler.class);
         NeoForge.EVENT_BUS.register(com.arcanelegacy.neoforge.magic.Summons.class);
+        NeoForge.EVENT_BUS.register(com.arcanelegacy.neoforge.magic.FlairTicker.class);
         NeoForge.EVENT_BUS.register(CooldownHandler.class);
         NeoForge.EVENT_BUS.register(com.arcanelegacy.neoforge.magic.TimeHandler.class);
         NeoForge.EVENT_BUS.register(com.arcanelegacy.neoforge.magic.ExplosionSequence.class);
+        NeoForge.EVENT_BUS.register(com.arcanelegacy.neoforge.magic.VfxCommand.class);
+        NeoForge.EVENT_BUS.register(com.arcanelegacy.neoforge.magic.PressHandler.class);
         modBus.addListener(ModNetwork::register);
     }
 }

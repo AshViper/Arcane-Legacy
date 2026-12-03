@@ -1,5 +1,8 @@
 package com.arcanelegacy.neoforge.item;
 
+import com.arcanelegacy.spell.SpellRank;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.component.CustomData;
 import com.arcanelegacy.spell.Spell;
 import com.arcanelegacy.spell.SpellBookData;
 import net.minecraft.ChatFormatting;
@@ -30,6 +33,21 @@ public class SpellScrollItem extends Item {
         return spell;
     }
 
+    public static SpellRank getRank(ItemStack stack) {
+        return SpellRank.byIndex(stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getInt(SpellRank.SCROLL_KEY));
+    }
+
+    public static ItemStack withRank(ItemStack stack, SpellRank rank) {
+        CustomData.update(DataComponents.CUSTOM_DATA, stack, t -> t.putInt(SpellRank.SCROLL_KEY, rank.ordinal()));
+        return stack;
+    }
+
+    /** 名前をランクの色にする */
+    @Override
+    public Component getName(ItemStack stack) {
+        return super.getName(stack).copy().withStyle(style -> style.withColor(getRank(stack).color()));
+    }
+
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack scroll = player.getItemInHand(hand);
@@ -43,7 +61,11 @@ public class SpellScrollItem extends Item {
         List<Spell> spells = new ArrayList<>(SpellBookItem.getSpells(book));
         Component name = Component.translatable(spell.translationKey());
         SpellBookData.InscribeResult result = SpellBookData.canInscribe(spells, spell);
-        if (result != SpellBookData.InscribeResult.OK) {
+        SpellRank rank = getRank(scroll);
+        // 書き込み済みでも、より高いランクの巻物なら書き換える（古い巻物は手元に戻る）
+        SpellRank old = SpellBookItem.getRank(book, spell);
+        boolean upgrade = result == SpellBookData.InscribeResult.ALREADY_KNOWN && rank.compareTo(old) > 0;
+        if (result != SpellBookData.InscribeResult.OK && !upgrade) {
             if (!level.isClientSide) {
                 player.displayClientMessage(result == SpellBookData.InscribeResult.FULL
                         ? Component.translatable("message.arcanelegacy.book_full")
@@ -53,10 +75,14 @@ public class SpellScrollItem extends Item {
         }
 
         if (!level.isClientSide) {
-            spells.add(spell);
+            if (!upgrade) spells.add(spell);
             SpellBookItem.setSpells(book, spells);
-            SpellBookItem.setSelected(book, spells.size() - 1);
-            if (!player.getAbilities().instabuild) scroll.shrink(1);
+            SpellBookItem.setRank(book, spell, rank);
+            SpellBookItem.setSelected(book, spells.indexOf(spell));
+            if (!player.getAbilities().instabuild) {
+                scroll.shrink(1);
+                if (upgrade) player.getInventory().placeItemBackInInventory(withRank(new ItemStack(this), old));
+            }
             level.playSound(null, player.getX(), player.getY(), player.getZ(),
                     SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 1.0F, 1.0F);
             player.displayClientMessage(Component.translatable("message.arcanelegacy.inscribed", name)
@@ -69,9 +95,19 @@ public class SpellScrollItem extends Item {
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("tooltip.arcanelegacy.spell_entry",
                 Component.translatable(spell.translationKey()), spell.manaCost()).withStyle(ChatFormatting.GOLD));
+        tooltip.add(Component.translatable("tooltip.arcanelegacy.rank",
+                Component.translatable(getRank(stack).translationKey()), getRank(stack).power())
+                .withStyle(style -> style.withColor(getRank(stack).color())));
         tooltip.add(Component.translatable("tooltip.arcanelegacy.element",
                 Component.translatable(spell.element().translationKey())).withStyle(ChatFormatting.RED));
         tooltip.add(Component.translatable("tooltip.arcanelegacy.desc." + spell.name()).withStyle(ChatFormatting.GRAY));
+        SpellRank next = getRank(stack).next();
+        if (next != null) {
+            tooltip.add(Component.translatable("tooltip.arcanelegacy.upgrade",
+                    Component.translatable(next.translationKey()),
+                    Component.translatable("item." + next.material().replace(':', '.')),
+                    next.materialCount()).withStyle(ChatFormatting.DARK_GRAY));
+        }
         tooltip.add(Component.translatable("tooltip.arcanelegacy.scroll_usage").withStyle(ChatFormatting.DARK_GRAY));
     }
 }

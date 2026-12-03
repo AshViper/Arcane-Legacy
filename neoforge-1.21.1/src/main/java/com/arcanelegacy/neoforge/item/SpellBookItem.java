@@ -1,5 +1,6 @@
 package com.arcanelegacy.neoforge.item;
 
+import com.arcanelegacy.spell.SpellRank;
 import com.arcanelegacy.neoforge.magic.CooldownHandler;
 import com.arcanelegacy.neoforge.menu.SpellBookMenu;
 import com.arcanelegacy.neoforge.magic.ManaHandler;
@@ -37,6 +38,14 @@ public class SpellBookItem extends Item {
 
     public static void setSpells(ItemStack stack, List<Spell> spells) {
         CustomData.update(DataComponents.CUSTOM_DATA, stack, t -> t.putString(SpellBookData.SPELLS_KEY, SpellBookData.encode(spells)));
+    }
+
+    public static SpellRank getRank(ItemStack stack, Spell spell) {
+        return SpellRank.byIndex(tag(stack).getInt(SpellRank.BOOK_KEY_PREFIX + spell.name()));
+    }
+
+    public static void setRank(ItemStack stack, Spell spell, SpellRank rank) {
+        CustomData.update(DataComponents.CUSTOM_DATA, stack, t -> t.putInt(SpellRank.BOOK_KEY_PREFIX + spell.name(), rank.ordinal()));
     }
 
     public static int getSelected(ItemStack stack) {
@@ -95,7 +104,7 @@ public class SpellBookItem extends Item {
                     spell.manaCost(), mana).withStyle(ChatFormatting.RED), true);
             return false;
         }
-        if (!SpellCaster.cast(level, player, spell)) return false;
+        if (!SpellCaster.cast(level, player, spell, getRank(stack, spell))) return false;
 
         if (!creative) {
             mana -= spell.manaCost();
@@ -124,7 +133,11 @@ public class SpellBookItem extends Item {
                 tooltip.add(Component.literal(i == selected ? "> " : "  ")
                         .append(Component.translatable("tooltip.arcanelegacy.spell_entry",
                                 Component.translatable(s.translationKey()), s.manaCost()))
-                        .withStyle(i == selected ? ChatFormatting.GOLD : ChatFormatting.GRAY));
+                        .withStyle(i == selected ? ChatFormatting.GOLD : ChatFormatting.GRAY)
+                        .append(Component.literal(" [")
+                                .append(Component.translatable(getRank(stack, s).translationKey()))
+                                .append("]")
+                                .withStyle(style -> style.withColor(getRank(stack, s).color()))));
             }
         }
         tooltip.add(Component.translatable("tooltip.arcanelegacy.book_usage").withStyle(ChatFormatting.DARK_GRAY));

@@ -1,5 +1,7 @@
 package com.arcanelegacy.forge.registry;
 
+import com.arcanelegacy.spell.SpellRank;
+import com.arcanelegacy.forge.item.SpellScrollItem;
 import com.arcanelegacy.ArcaneLegacy;
 import com.arcanelegacy.spell.Element;
 import com.arcanelegacy.spell.Spell;
@@ -23,7 +25,10 @@ public final class ModCreativeTabs {
                 // 属性の順に並べる（画面上の改行と見出しは CreativeTabRows）
                 for (Element element : Element.values()) {
                     for (Spell spell : Spells.all()) {
-                        if (spell.element() == element) output.accept(ModItems.scrollFor(spell));
+                        if (spell.element() != element) continue;
+                        for (SpellRank rank : SpellRank.values()) {
+                            output.accept(SpellScrollItem.withRank(ModItems.scrollFor(spell), rank));
+                        }
                     }
                 }
             })

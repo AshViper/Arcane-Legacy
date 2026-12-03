@@ -1,9 +1,18 @@
 package com.arcanelegacy.forge.magic;
 
+import com.arcanelegacy.fx.ArtFx;
+import com.arcanelegacy.fx.ClockMesh;
 import com.arcanelegacy.fx.SpellFx;
+import com.arcanelegacy.forge.entity.BlackHoleEntity;
+import com.arcanelegacy.forge.entity.ClockEntity;
+import com.arcanelegacy.forge.entity.MeteorEntity;
+import com.arcanelegacy.forge.entity.DomainCircleEntity;
 import com.arcanelegacy.spell.ArtSpell;
+import com.arcanelegacy.spell.PressRules;
+import com.arcanelegacy.spell.BlackHoleRules;
 import com.arcanelegacy.spell.Element;
 import com.arcanelegacy.spell.Spell;
+import com.arcanelegacy.spell.Spells;
 import com.arcanelegacy.spell.TimeRules;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
@@ -32,8 +41,13 @@ import java.util.UUID;
 public final class ArtCaster {
     private static final Map<UUID, List<Zone>> ZONES = new HashMap<>();
 
-    /** 陣・仕掛け・連続爆発 */
-    private record Zone(ServerLevel level, ArtSpell art, Element element, Vec3 at, long start, long until) {}
+    /** 陣・仕掛け・連続爆発・落下中の隕石 */
+    private record Zone(ServerLevel level, Spell spell, ArtSpell art, Element element, Vec3 at, long start, long until) {}
+
+    /** 効果が続く間、体に付ける演出（相手の UUID とスペルごとに1つ） */
+    private static final Map<String, Mark> MARKS = new HashMap<>();
+
+    private record Mark(UUID owner, LivingEntity target, Spell spell, long start, long until) {}
 
     private ArtCaster() {}
 
@@ -55,23 +69,29 @@ public final class ArtCaster {
                     bad.forEach(i -> player.removeEffect(i.getEffect()));
                 }
                 apply(player, player, art.statuses());
-                SpellFx.artAura(Fx.server(level), element, player.getX(), player.getY(), player.getZ(), player.getBbHeight());
+                if (element == Element.TIME) {
+                    // 効果の続く間、足元で時計が回り続ける
+                    ClockEntity.spawn(level, player, ClockMesh.Kind.HASTE, player.position(), 1.7,
+                            art.statuses().get(0).ticks(), true);
+                }
+                ArtFx.self(Fx.server(level), spell, player.getX(), player.getY(), player.getZ(), player.getBbHeight());
+                mark(level, player, player, spell, art);
                 sound(level, player.position(), SoundEvents.AMETHYST_BLOCK_CHIME, 1.2F);
             }
             case CONE -> {
                 for (LivingEntity t : around(level, player, player.position(), art.range())) {
                     Vec3 to = t.getBoundingBox().getCenter().subtract(eye);
                     if (to.length() > art.range() || to.normalize().dot(look) < 0.7 || !player.hasLineOfSight(t)) continue;
-                    hit(level, player, t, element, art, player.position());
+                    hit(level, player, t, spell, art, player.position());
                 }
-                SpellFx.artCone(Fx.server(level), element, eye.x + look.x, eye.y + look.y - 0.3, eye.z + look.z,
+                ArtFx.cone(Fx.server(level), spell, eye.x + look.x, eye.y + look.y - 0.3, eye.z + look.z,
                         look.x, look.y, look.z, art.range());
                 sound(level, eye, SoundEvents.BLAZE_SHOOT, 0.7F);
             }
             case LINE -> {
                 Vec3 end = clip(level, player, eye, eye.add(look.scale(art.range())));
-                along(level, player, eye, end, art.radius()).forEach(t -> hit(level, player, t, element, art, eye));
-                SpellFx.artBeam(Fx.server(level), element, eye.x + look.x, eye.y + look.y - 0.2, eye.z + look.z, end.x, end.y, end.z);
+                along(level, player, eye, end, art.radius()).forEach(t -> hit(level, player, t, spell, art, eye));
+                ArtFx.beam(Fx.server(level), spell, eye.x + look.x, eye.y + look.y - 0.2, eye.z + look.z, end.x, end.y, end.z);
                 sound(level, eye, SoundEvents.PLAYER_ATTACK_SWEEP, 1.4F);
             }
             case DASH -> {
@@ -85,14 +105,25 @@ public final class ArtCaster {
                     to = next;
                 }
                 Vec3 mid = new Vec3(0, player.getBbHeight() * 0.5, 0);
-                along(level, player, from.add(mid), to.add(mid), art.radius()).forEach(t -> hit(level, player, t, element, art, from));
+                along(level, player, from.add(mid), to.add(mid), art.radius()).forEach(t -> hit(level, player, t, spell, art, from));
                 player.stopRiding();
                 player.teleportTo(to.x, to.y, to.z);
                 player.fallDistance = 0;
-                SpellFx.artBeam(Fx.server(level), element, from.x, from.y + 1, from.z, to.x, to.y + 1, to.z);
+                ArtFx.beam(Fx.server(level), spell, from.x, from.y + 1, from.z, to.x, to.y + 1, to.z);
                 sound(level, to, SoundEvents.ENDER_DRAGON_FLAP, 1.8F);
             }
-            case STRIKE -> strike(level, player, element, art, at);
+            case STRIKE -> {
+                if (element == Element.TIME) {
+                    ClockEntity.spawn(level, player, ClockMesh.Kind.DECAY, at.add(0, 2.0, 0), 1.8, 36, false);
+                }
+                // 隕石は落ちてきてから当たる
+                if (spell == Spells.METEOR) {
+                    addZone(player, new Zone(level, spell, art, element, at, now, now + ArtFx.METEOR_FALL_TICKS + 1));
+                    sound(level, at, SoundEvents.BLAZE_SHOOT, 0.5F);
+                } else {
+                    strike(level, player, spell, art, at);
+                }
+            }
             case CHAIN -> {
                 Set<LivingEntity> done = new HashSet<>();
                 Vec3 from = eye.add(look);
@@ -100,30 +131,46 @@ public final class ArtCaster {
                 for (int i = 0; i < art.count() && t != null; i++) {
                     done.add(t);
                     Vec3 c = t.getBoundingBox().getCenter();
-                    SpellFx.artBeam(Fx.server(level), element, from.x, from.y, from.z, c.x, c.y, c.z);
-                    hit(level, player, t, element, art, from);
+                    ArtFx.beam(Fx.server(level), spell, from.x, from.y, from.z, c.x, c.y, c.z);
+                    hit(level, player, t, spell, art, from);
                     from = c;
                     t = nearest(level, player, c, art.radius(), done);
                 }
                 sound(level, at, SoundEvents.LIGHTNING_BOLT_THUNDER, 1.8F);
             }
-            case ZONE_SELF -> addZone(player, new Zone(level, art, element, player.position(), now, now + art.duration()));
-            case ZONE_AIM, MINE -> addZone(player, new Zone(level, art, element, at, now, now + art.duration()));
-            case CLUSTER -> addZone(player, new Zone(level, art, element, at, now, now + art.count() * 5L));
+            case ZONE_SELF -> addZone(player, new Zone(level, spell, art, element, player.position(), now, now + art.duration()));
+            case ZONE_AIM, MINE -> {
+                if (element == Element.TIME) {
+                    ClockEntity.spawn(level, player, ClockMesh.Kind.STASIS, at, art.radius(), art.duration(), false);
+                }
+                addZone(player, new Zone(level, spell, art, element, at, now, now + art.duration()));
+            }
+            case PRESS -> {
+                strike(level, player, spell, art, at);
+                ClockEntity.spawn(level, player, ClockMesh.Kind.PRESS, at, art.radius(), art.duration(), false);
+                addZone(player, new Zone(level, spell, art, element, at, now, now + art.duration()));
+            }
+            case METEOR -> MeteorEntity.spawn(level, player, spell, art, at);
+            case CLUSTER -> addZone(player, new Zone(level, spell, art, element, at, now, now + art.count() * 5L));
+            case BLACK_HOLE -> BlackHoleEntity.spawn(level, player, spell, art, at.add(0, BlackHoleRules.HEIGHT, 0));
             case SUMMON -> Summons.summon(level, player, art);
             case FIELD -> {
                 List<Zone> zones = ZONES.get(player.getUUID());
                 if (zones != null) zones.removeIf(z -> z.art().shape() == ArtSpell.Shape.FIELD);
-                addZone(player, new Zone(level, art, element, player.position(), now, now + art.duration()));
-                SpellFx.fieldOpen(Fx.server(level), element, player.getX(), player.getY(), player.getZ(), art.radius(), art.duration());
-                sound(level, player.position(), SoundEvents.BEACON_ACTIVATE, 0.6F);
-                sound(level, player.position(), SoundEvents.LIGHTNING_BOLT_THUNDER, 0.6F);
+                addZone(player, new Zone(level, spell, art, element, player.position(), now, now + art.duration()));
+                DomainCircleEntity.spawn(level, player, element, art.radius(), art.duration());
+                // 刻界は音も無し
+                if (element != Element.TIME) {
+                    sound(level, player.position(), SoundEvents.BEACON_ACTIVATE, 0.6F);
+                    sound(level, player.position(), SoundEvents.LIGHTNING_BOLT_THUNDER, 0.6F);
+                }
             }
         }
     }
 
     /** プレイヤーの tick ごとに、その人の陣を進める */
     static void tick(ServerLevel level, Player player) {
+        tickMarks(level, player, level.getGameTime());
         List<Zone> zones = ZONES.get(player.getUUID());
         if (zones == null) return;
         long now = level.getGameTime();
@@ -133,12 +180,23 @@ public final class ArtCaster {
                 continue;
             }
             ArtSpell art = z.art();
+            Spell spell = z.spell();
             Vec3 at = z.at();
             long age = now - z.start();
+            if (art.shape() == ArtSpell.Shape.STRIKE) {
+                // 落下中の隕石
+                if (age < ArtFx.METEOR_FALL_TICKS) {
+                    ArtFx.meteorFall(Fx.farServer(level), age, at.x, at.y, at.z, art.radius());
+                } else {
+                    strike(level, player, spell, art, at);
+                    zones.remove(z);
+                }
+                continue;
+            }
             if (art.shape() == ArtSpell.Shape.CLUSTER) {
                 if (age % 5 == 0) {
                     double r = art.radius() * 1.5;
-                    strike(level, player, z.element(), art,
+                    strike(level, player, spell, art,
                             at.add((level.random.nextDouble() * 2 - 1) * r, 0, (level.random.nextDouble() * 2 - 1) * r));
                 }
                 continue;
@@ -147,12 +205,16 @@ public final class ArtCaster {
                 field(level, player, z, now, age);
                 continue;
             }
-            SpellFx.artZone(Fx.server(level), z.element(), now, at.x, at.y, at.z,
+            if (art.shape() == ArtSpell.Shape.PRESS) {
+                press(level, player, z, now, age);
+                continue;
+            }
+            ArtFx.zone(Fx.server(level), spell, now, age, at.x, at.y, at.z,
                     art.shape() == ArtSpell.Shape.MINE ? 0.8 : art.radius());
             if (art.shape() == ArtSpell.Shape.MINE) {
                 // 設置直後の 1 秒は起爆しない。プレイヤーには反応しない
                 if (age >= 20 && around(level, player, at, 1.0).stream().anyMatch(t -> !(t instanceof Player))) {
-                    strike(level, player, z.element(), art, at);
+                    strike(level, player, spell, art, at);
                     zones.remove(z);
                 }
                 continue;
@@ -171,20 +233,60 @@ public final class ArtCaster {
                     if (z.element() == Element.LIGHTNING) {
                         SpellFx.thunderbolt(Fx.server(level), t.getX(), t.getY(), t.getZ(), t.getBbHeight());
                     }
-                    hit(level, player, t, z.element(), art, at);
+                    hit(level, player, t, spell, art, at);
                 }
             }
         }
         if (zones.isEmpty()) ZONES.remove(player.getUUID());
     }
 
+    private static void mark(ServerLevel level, Player owner, LivingEntity target, Spell spell, ArtSpell art) {
+        int ticks = ArtFx.markTicks(spell, art);
+        if (ticks <= 0 || !target.isAlive()) return;
+        long now = level.getGameTime();
+        MARKS.put(target.getUUID() + spell.name(), new Mark(owner.getUUID(), target, spell, now, now + ticks));
+    }
+
+    /** 体に付いた演出を進める。効果が消えたら（浄化・牛乳など）そこで終わる */
+    private static void tickMarks(ServerLevel level, Player player, long now) {
+        MARKS.values().removeIf(m -> {
+            if (!m.owner().equals(player.getUUID())) return false;
+            LivingEntity t = m.target();
+            if (!t.isAlive() || t.level() != level || now >= m.until() || now < m.start()) return true;
+            ArtSpell art = Spells.art(m.spell());
+            // 燃焼の演出は火が消えたら終わる
+            if (art.burn() > 0 && now > m.start() && !t.isOnFire()) return true;
+            if (!art.statuses().isEmpty() && t.getActiveEffects().isEmpty()) return true;
+            ArtFx.mark(Fx.server(level), m.spell(), now - m.start(), t.getX(), t.getY(), t.getZ(), t.getBbWidth(), t.getBbHeight());
+            return false;
+        });
+    }
+
+    /** 重圧のエリア：中の敵を毎 tick 地面へ押さえつける。外へは歩いても跳んでも出られない */
+    private static void press(ServerLevel level, Player player, Zone z, long now, long age) {
+        Vec3 at = z.at();
+        double r = z.art().radius();
+        SpellFx.pressZone(Fx.server(level), z.element(), now, at.x, at.y, at.z, r);
+        for (LivingEntity t : around(level, player, at, r)) {
+            t.getPersistentData().putLong(PressRules.PINNED_KEY, now + 2);
+            t.setDeltaMovement(0, Math.min(t.getDeltaMovement().y, -PressRules.DOWN_SPEED), 0);
+            // プレイヤーの動きはクライアント側なので、速度を送り直す
+            if (t instanceof Player) t.hurtMarked = true;
+            if (age % ArtSpell.ZONE_INTERVAL == 0) {
+                t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, ArtSpell.ZONE_INTERVAL + 2,
+                        PressRules.SLOW_AMPLIFIER), player);
+            }
+        }
+    }
+
     /** 展開型の領域：味方には回復と強化、敵には属性ごとの効果を {@link ArtSpell#ZONE_INTERVAL} ごとに掛ける */
     private static void field(ServerLevel level, Player player, Zone z, long now, long age) {
         ArtSpell art = z.art();
+        Spell spell = z.spell();
         Element element = z.element();
         Vec3 at = z.at();
         double r = art.radius();
-        SpellFx.field(Fx.server(level), element, age, art.duration(), at.x, at.y, at.z, r);
+        SpellFx.field(Fx.server(level), element, age, at.x, at.y, at.z, r);
         if (age % ArtSpell.ZONE_INTERVAL != 0) return;
 
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(r),
@@ -203,8 +305,8 @@ public final class ArtCaster {
                 Vec3 spot = i == 0 && !enemies.isEmpty()
                         ? enemies.get(level.random.nextInt(enemies.size())).position()
                         : at.add(Math.cos(a) * d, 0, Math.sin(a) * d);
-                around(level, player, spot, ArtSpell.FIELD_BLAST_RADIUS).forEach(t -> hit(level, player, t, element, art, spot));
-                SpellFx.artStrike(Fx.server(level), element, spot.x, spot.y, spot.z, ArtSpell.FIELD_BLAST_RADIUS);
+                around(level, player, spot, ArtSpell.FIELD_BLAST_RADIUS).forEach(t -> hit(level, player, t, spell, art, spot));
+                SpellFx.fieldBlast(Fx.server(level), element, spot.x, spot.y, spot.z, ArtSpell.FIELD_BLAST_RADIUS);
                 sound(level, spot, SoundEvents.FIREWORK_ROCKET_BLAST, 0.7F);
             }
             return;
@@ -219,9 +321,9 @@ public final class ArtCaster {
                 long until = Math.max(t.getPersistentData().getLong(TimeRules.FROZEN_KEY), now + ArtSpell.ZONE_INTERVAL + 2);
                 t.getPersistentData().putLong(TimeRules.FROZEN_KEY, until);
             }
-            hit(level, player, t, element, art, at);
+            hit(level, player, t, spell, art, at);
             // 聖光はアンデッドにもう一度同じだけ当てる
-            if (element == Element.LIGHT && t.isInvertedHealAndHarm()) hit(level, player, t, element, art, at);
+            if (element == Element.LIGHT && t.isInvertedHealAndHarm()) hit(level, player, t, spell, art, at);
             drained++;
         }
         if (element == Element.DARK && drained > 0) player.heal(Math.min(drained, 4));
@@ -231,14 +333,16 @@ public final class ArtCaster {
         ZONES.computeIfAbsent(player.getUUID(), k -> new ArrayList<>()).add(zone);
     }
 
-    private static void strike(ServerLevel level, Player player, Element element, ArtSpell art, Vec3 at) {
-        around(level, player, at, art.radius()).forEach(t -> hit(level, player, t, element, art, at));
-        SpellFx.artStrike(Fx.server(level), element, at.x, at.y, at.z, art.radius());
+    private static void strike(ServerLevel level, Player player, Spell spell, ArtSpell art, Vec3 at) {
+        Element element = spell.element();
+        around(level, player, at, art.radius()).forEach(t -> hit(level, player, t, spell, art, at));
+        ArtFx.strike(spell == Spells.METEOR ? Fx.farServer(level) : Fx.server(level), spell, at.x, at.y, at.z, art.radius());
         boolean boom = element == Element.EXPLOSION || element == Element.FIRE;
         sound(level, at, boom ? SoundEvents.GENERIC_EXPLODE : SoundEvents.AMETHYST_BLOCK_CHIME, boom ? 1.1F : 0.7F);
     }
 
-    private static void hit(ServerLevel level, Player player, LivingEntity t, Element element, ArtSpell art, Vec3 origin) {
+    private static void hit(ServerLevel level, Player player, LivingEntity t, Spell spell, ArtSpell art, Vec3 origin) {
+        Element element = spell.element();
         if (art.damage() > 0) {
             // 直前の別の攻撃の無敵時間で消えないようにする
             t.invulnerableTime = 0;
@@ -255,6 +359,7 @@ public final class ArtCaster {
             if (art.lift() > 0) Reactions.launched(t);
         }
         apply(t, player, art.statuses());
+        mark(level, player, t, spell, art);
     }
 
     private static void apply(LivingEntity target, Player source, List<ArtSpell.Status> statuses) {
@@ -282,7 +387,7 @@ public final class ArtCaster {
                 e -> isTarget(player, e) && e.getBoundingBox().getCenter().distanceToSqr(at) <= (r + 1) * (r + 1));
     }
 
-    private static boolean isTarget(Player player, LivingEntity e) {
+    public static boolean isTarget(Player player, LivingEntity e) {
         return e != player && e.isAlive() && !e.isSpectator() && !Summons.isAlly(player, e);
     }
 

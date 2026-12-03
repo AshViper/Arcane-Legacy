@@ -27,6 +27,7 @@ public final class LightRules {
     public static final String SANCTUARY_Y_KEY = "arcanelegacy.sanctuaryY";
     public static final String SANCTUARY_Z_KEY = "arcanelegacy.sanctuaryZ";
     public static final String SANCTUARY_DIM_KEY = "arcanelegacy.sanctuaryDim";
+    public static final String SANCTUARY_POWER_KEY = "arcanelegacy.sanctuaryPower";
 
     /** 光の盾: 衝撃吸収（amplifier 2 = ハート6個分） */
     public static final int SHIELD_TICKS = 600;
